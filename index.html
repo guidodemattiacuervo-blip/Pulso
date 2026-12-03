@@ -1,0 +1,1033 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#0e1013">
+<meta name="description" content="Fierro: registro de entrenamientos de gimnasio, offline y sincronizado con Google Sheets">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fierro">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Fierro</title>
+<style>
+:root{
+  --bg:#0e1013;--bg2:#161a1f;--bg3:#1f242b;--line:#2a3038;--tx:#eef1f4;--tx2:#9aa4b0;--tx3:#6b7480;
+  --ac:#ff7a1a;--ac2:#ffb070;--acbg:rgba(255,122,26,.14);--ok:#3ecf8e;--okbg:rgba(62,207,142,.14);
+  --warn:#f5c04a;--bad:#ff5d5d;--badbg:rgba(255,93,93,.14);--r:12px;
+  --safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-size:16px;line-height:1.4}
+body{min-height:100dvh;overscroll-behavior-y:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+input,select,textarea{background:var(--bg3);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--ac)}
+input[type=number]{-moz-appearance:textfield}
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+h1{font-size:26px;margin:0;font-weight:700;letter-spacing:-.3px}
+h2{font-size:18px;margin:0 0 10px;font-weight:650}
+h3{font-size:15px;margin:0;font-weight:650}
+.muted{color:var(--tx2)}.small{font-size:13px}.tiny{font-size:12px}
+#app{max-width:640px;margin:0 auto;padding:calc(14px + var(--safe-t)) 14px calc(96px + var(--safe-b))}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 16px}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.card.tap{cursor:pointer}.card.tap:active{background:var(--bg3)}
+.row{display:flex;align-items:center;gap:10px}.row.between{justify-content:space-between}.wrap{flex-wrap:wrap}
+.grow{flex:1;min-width:0}.stack>*+*{margin-top:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 16px;border-radius:10px;background:var(--bg3);border:1px solid var(--line);font-weight:600;white-space:nowrap}
+.btn:active{transform:scale(.98)}
+.btn.pri{background:var(--ac);border-color:var(--ac);color:#1b0d02}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#03210f}
+.btn.bad{background:var(--badbg);border-color:transparent;color:var(--bad)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--ac)}
+.btn.block{width:100%}.btn.sm{padding:7px 11px;font-size:14px;border-radius:8px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.icon-btn{width:36px;height:36px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;color:var(--tx2)}
+.icon-btn:active{background:var(--bg3)}
+.chip{display:inline-flex;align-items:center;padding:6px 11px;border-radius:999px;background:var(--bg3);border:1px solid var(--line);font-size:13px;white-space:nowrap;color:var(--tx2)}
+.chip.on{background:var(--acbg);border-color:var(--ac);color:var(--ac2)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.badge{display:inline-block;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:600;background:var(--bg3);color:var(--tx2)}
+.badge.ac{background:var(--acbg);color:var(--ac2)}.badge.ok{background:var(--okbg);color:var(--ok)}
+.empty{text-align:center;padding:36px 16px;color:var(--tx2)}
+.empty .big{font-size:40px;margin-bottom:6px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--bg3);border-radius:10px;padding:10px}
+.stat b{display:block;font-size:19px}.stat span{font-size:12px;color:var(--tx2)}
+.sep{height:1px;background:var(--line);margin:12px 0}
+label.f{display:block;font-size:13px;color:var(--tx2);margin-bottom:5px}
+.list-item{display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid var(--line)}
+.list-item:last-child{border-bottom:0}
+
+/* nav */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(14,16,19,.94);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:var(--safe-b)}
+nav.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+nav.tabs button{padding:9px 0 8px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--tx3)}
+nav.tabs button.on{color:var(--ac)}
+nav.tabs svg{width:23px;height:23px}
+svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* session */
+.sess-head{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(8px + var(--safe-t)) 0 10px;margin:calc(-14px - var(--safe-t)) 0 8px}
+.elapsed{font-variant-numeric:tabular-nums;font-size:14px;color:var(--ac2)}
+.ex-block{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:12px 10px 8px;margin-bottom:12px}
+.ex-title{font-weight:650;color:var(--ac2);font-size:16px}
+.ex-note{margin:8px 0 4px;font-size:14px;padding:8px 10px}
+.set-grid{display:grid;grid-template-columns:38px minmax(64px,1.2fr) 1fr 1fr 44px;gap:6px;align-items:center}
+.set-grid.cardio{grid-template-columns:38px minmax(64px,1.2fr) 1fr 1fr 44px}
+.set-grid.time{grid-template-columns:38px minmax(64px,1.2fr) 2fr 44px}
+.set-hd{font-size:11px;color:var(--tx3);text-transform:uppercase;letter-spacing:.4px;padding:6px 0 4px}
+.set-hd>*{text-align:center}
+.set-row{padding:3px 0;border-radius:8px;transition:background .15s}
+.set-row.done{background:var(--okbg)}
+.set-row input{text-align:center;padding:9px 4px;font-variant-numeric:tabular-nums;font-weight:600}
+.set-row.done input{background:transparent;border-color:transparent}
+.set-type{height:36px;border-radius:8px;font-weight:700;font-size:14px;color:var(--tx2)}
+.set-type.W{color:var(--warn)}.set-type.D{color:#7fb2ff}.set-type.F{color:var(--bad)}
+.prev{font-size:13px;color:var(--tx3);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.check{width:40px;height:36px;border-radius:8px;background:var(--bg3);display:flex;align-items:center;justify-content:center;color:var(--tx3);border:1px solid var(--line)}
+.set-row.done .check{background:var(--ok);color:#03210f;border-color:var(--ok)}
+.add-set{width:100%;margin-top:6px;padding:8px;border-radius:8px;background:var(--bg3);color:var(--tx2);font-size:14px;font-weight:600}
+.rest-pill{font-size:12px;color:var(--tx3)}
+
+/* rest bar */
+#restbar{position:fixed;left:0;right:0;bottom:calc(58px + var(--safe-b));z-index:19;display:none;justify-content:center;padding:0 12px 8px}
+#restbar.show{display:flex}
+body.resting #app{padding-bottom:calc(170px + var(--safe-b))}
+#restbar .in{width:100%;max-width:616px;background:var(--bg3);border:1px solid var(--ac);border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:10px;position:relative;overflow:hidden}
+#restbar .prog{position:absolute;left:0;bottom:0;height:3px;background:var(--ac);transition:width 1s linear}
+#restbar .t{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;min-width:70px}
+
+/* modal */
+.modal-wrap{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;animation:fade .15s}
+.modal{background:var(--bg);width:100%;max-width:640px;max-height:94dvh;border-radius:18px 18px 0 0;border:1px solid var(--line);display:flex;flex-direction:column;animation:up .2s ease-out}
+.modal.full{height:94dvh}
+.modal-h{display:flex;align-items:center;gap:8px;padding:12px 12px 10px;border-bottom:1px solid var(--line)}
+.modal-h h2{margin:0;flex:1;font-size:17px}
+.modal-b{padding:14px;overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch}
+.modal-f{padding:12px 14px calc(12px + var(--safe-b));border-top:1px solid var(--line);display:flex;gap:8px}
+@keyframes up{from{transform:translateY(30px);opacity:0}}@keyframes fade{from{opacity:0}}
+
+/* toast */
+#toast{position:fixed;left:50%;top:calc(14px + var(--safe-t));transform:translateX(-50%);z-index:60;background:var(--bg3);border:1px solid var(--line);padding:10px 16px;border-radius:10px;font-size:14px;display:none;max-width:90vw}
+#toast.show{display:block;animation:fade .2s}
+
+/* charts */
+.chart{width:100%;height:auto;display:block}
+.chart text{fill:var(--tx3);font-size:10px}
+.hbar{display:grid;grid-template-columns:100px 1fr 34px;align-items:center;gap:8px;font-size:13px;margin:5px 0}
+.hbar .b{height:10px;border-radius:5px;background:var(--ac)}
+.hbar .t{background:var(--bg3);border-radius:5px}
+.pr{color:var(--warn);font-weight:700}
+</style>
+</head>
+<body>
+<div id="app"><div id="view"></div></div>
+<div id="restbar"><div class="in">
+  <div class="grow"><div class="tiny muted">Descanso</div><div class="t" id="rest-t">0:00</div></div>
+  <button class="btn sm" data-a="rest-add" data-v="-15">−15</button>
+  <button class="btn sm" data-a="rest-add" data-v="15">+15</button>
+  <button class="btn sm pri" data-a="rest-skip">Saltar</button>
+  <div class="prog" id="rest-p"></div>
+</div></div>
+<nav class="tabs"><div class="in" id="nav"></div></nav>
+<div id="modals"></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   Fierro — registro de entrenamientos
+   Arquitectura: offline-first. IndexedDB es la fuente de verdad local;
+   Google Sheets (vía Apps Script) es respaldo y sincronización.
+   ===================================================================== */
+const APP_VERSION = '1.0.0';
+
+/* ---------- utilidades ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
+const now = () => Date.now();
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = v => { if (v === '' || v == null) return null; const n = Number(String(v).replace(',', '.')); return Number.isFinite(n) ? n : null; };
+const fmtNum = (n, d = 1) => n == null ? '' : (Math.round(n * 10 ** d) / 10 ** d).toLocaleString('es-AR');
+const fmtKg = n => n >= 10000 ? fmtNum(n / 1000, 1) + ' t' : fmtNum(n, 0) + ' kg';
+const dec = v => String(v ?? '').replace('.', ','); // decimales con coma en los inputs
+const pad = n => String(n).padStart(2, '0');
+const fmtClock = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h}:${pad(m)}:${pad(s % 60)}` : `${m}:${pad(s % 60)}`; };
+const fmtDur = ms => { const m = Math.round(ms / 60000); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${pad(m % 60)}`; };
+const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const fmtDate = t => { const d = new Date(t); return `${DIAS[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}`; };
+const fmtDateLong = t => { const d = new Date(t); return `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}, ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const weekStart = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); };
+
+const ICONS = {
+  train: '<path d="M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12"/>',
+  list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  check: '<path d="M5 12l5 5L20 7"/>', plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  dots: '<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',
+  up: '<path d="M6 15l6-6 6 6"/>', down: '<path d="M6 9l6 6 6-6"/>', back: '<path d="M15 18l-6-6 6-6"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/>', play: '<path d="M7 5l12 7-12 7z"/>',
+  sync: '<path d="M21 12a9 9 0 0 1-15.5 6.2M3 12A9 9 0 0 1 18.5 5.8M21 4v5h-5M3 20v-5h5"/>', search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+  trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',
+};
+const icon = (n, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24">${ICONS[n] || ''}</svg>`;
+
+/* ---------- catálogo base ---------- */
+const MUSCLES = ['Pecho', 'Espalda', 'Piernas', 'Glúteos', 'Hombros', 'Bíceps', 'Tríceps', 'Core', 'Cardio', 'Otro'];
+const KINDS = { weight: 'Peso × reps', bodyweight: 'Peso corporal (+kg) × reps', time: 'Tiempo', cardio: 'Cardio (min + km)' };
+const SEED = [
+  ['Press banca (barra)', 'Pecho', 'Barra'], ['Press inclinado (barra)', 'Pecho', 'Barra'], ['Press plano (mancuernas)', 'Pecho', 'Mancuernas'],
+  ['Press inclinado (mancuernas)', 'Pecho', 'Mancuernas'], ['Aperturas (mancuernas)', 'Pecho', 'Mancuernas'], ['Cruce de poleas', 'Pecho', 'Polea'],
+  ['Pec deck', 'Pecho', 'Máquina'], ['Fondos en paralelas', 'Tríceps', 'Peso corporal', 'bodyweight'], ['Flexiones de brazos', 'Pecho', 'Peso corporal', 'bodyweight'],
+  ['Dominadas', 'Espalda', 'Peso corporal', 'bodyweight'], ['Jalón al pecho', 'Espalda', 'Polea'], ['Remo con barra', 'Espalda', 'Barra'],
+  ['Remo con mancuerna', 'Espalda', 'Mancuernas'], ['Remo sentado en polea', 'Espalda', 'Polea'], ['Peso muerto (barra)', 'Espalda', 'Barra'],
+  ['Pullover en polea', 'Espalda', 'Polea'], ['Hiperextensiones', 'Espalda', 'Peso corporal', 'bodyweight'],
+  ['Sentadilla (barra)', 'Piernas', 'Barra'], ['Sentadilla frontal', 'Piernas', 'Barra'], ['Prensa 45°', 'Piernas', 'Máquina'],
+  ['Sentadilla búlgara', 'Piernas', 'Mancuernas'], ['Estocadas (mancuernas)', 'Piernas', 'Mancuernas'], ['Peso muerto rumano', 'Piernas', 'Barra'],
+  ['Extensión de cuádriceps', 'Piernas', 'Máquina'], ['Curl femoral acostado', 'Piernas', 'Máquina'], ['Gemelos de pie', 'Piernas', 'Máquina'],
+  ['Hip thrust (barra)', 'Glúteos', 'Barra'], ['Abductores en máquina', 'Glúteos', 'Máquina'],
+  ['Press militar (barra)', 'Hombros', 'Barra'], ['Press de hombros (mancuernas)', 'Hombros', 'Mancuernas'], ['Elevaciones laterales', 'Hombros', 'Mancuernas'],
+  ['Face pull', 'Hombros', 'Polea'], ['Vuelos posteriores', 'Hombros', 'Mancuernas'], ['Encogimientos', 'Hombros', 'Mancuernas'],
+  ['Curl con barra', 'Bíceps', 'Barra'], ['Curl con mancuernas', 'Bíceps', 'Mancuernas'], ['Curl martillo', 'Bíceps', 'Mancuernas'], ['Curl en polea', 'Bíceps', 'Polea'],
+  ['Extensión de tríceps en polea', 'Tríceps', 'Polea'], ['Press francés', 'Tríceps', 'Barra'], ['Extensión por encima de la cabeza', 'Tríceps', 'Mancuernas'],
+  ['Plancha', 'Core', 'Peso corporal', 'time'], ['Crunch en polea', 'Core', 'Polea'], ['Elevación de piernas colgado', 'Core', 'Peso corporal', 'bodyweight'],
+  ['Rueda abdominal', 'Core', 'Peso corporal', 'bodyweight'],
+  ['Cinta', 'Cardio', 'Máquina', 'cardio'], ['Bicicleta fija', 'Cardio', 'Máquina', 'cardio'], ['Bicicleta (MTB / ruta)', 'Cardio', 'Exterior', 'cardio'],
+  ['Remo ergómetro', 'Cardio', 'Máquina', 'cardio'], ['Elíptico', 'Cardio', 'Máquina', 'cardio'],
+];
+const slug = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+/* =====================================================================
+   Almacenamiento: todo se carga en memoria al iniciar y se escribe
+   a IndexedDB en cada cambio (write-through).
+   ===================================================================== */
+const TABLES = ['exercises', 'routines', 'sessions', 'sets'];
+const Store = {
+  db: null, volatile: false, meta: {},
+  mem: Object.fromEntries(TABLES.map(t => [t, new Map()])),
+  async open() {
+    try {
+      this.db = await new Promise((res, rej) => {
+        const r = indexedDB.open('fierro', 1);
+        r.onupgradeneeded = () => { const d = r.result; TABLES.forEach(t => d.createObjectStore(t, { keyPath: 'id' })); d.createObjectStore('meta'); };
+        r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('blocked'));
+      });
+      for (const t of TABLES) (await this._req(t, 'readonly', s => s.getAll())).forEach(x => this.mem[t].set(x.id, x));
+      this.meta = (await this._req('meta', 'readonly', s => s.get('meta'))) || {};
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    } catch (e) {
+      console.warn('IndexedDB no disponible: los datos solo viven en esta pestaña.', e);
+      this.db = null; this.volatile = true;
+    }
+  },
+  _req(t, mode, fn) { return new Promise((res, rej) => { const r = fn(this.db.transaction(t, mode).objectStore(t)); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+  _put(t, v, k) { if (!this.db) return; this._req(t, 'readwrite', s => k === undefined ? s.put(v) : s.put(v, k)).catch(e => { console.error(e); toast('Error guardando datos'); }); },
+  all(t) { return [...this.mem[t].values()].filter(x => !x.deleted); },
+  get(t, id) { const x = this.mem[t].get(id); return x && !x.deleted ? x : null; },
+  /** Guarda un registro de usuario: marca versión y pendiente de sync. */
+  save(t, rec) { rec.updatedAt = Math.max(now(), (rec.updatedAt || 0) + 1); rec._dirty = 1; this.mem[t].set(rec.id, rec); this._put(t, rec); Idx.dirty(t); Sync.schedule(); return rec; },
+  remove(t, id) { const x = this.mem[t].get(id); if (x && !x.deleted) { x.deleted = true; this.save(t, x); } },
+  /** Escritura sin marcar sync (datos que vienen del servidor o semillas). */
+  raw(t, rec) { this.mem[t].set(rec.id, rec); this._put(t, rec); Idx.dirty(t); },
+  setMeta(patch) { Object.assign(this.meta, patch); this._put('meta', this.meta, 'meta'); },
+};
+
+/* Índices derivados (se recalculan solo cuando cambian los datos) */
+const Idx = {
+  _setsBySession: null, _doneSessions: null,
+  dirty(t) { if (t === 'sets') this._setsBySession = null; if (t === 'sessions' || t === 'sets') this._doneSessions = null; },
+  setsOf(sessionId) {
+    if (!this._setsBySession) {
+      const m = new Map();
+      for (const s of Store.all('sets')) { if (!m.has(s.sessionId)) m.set(s.sessionId, []); m.get(s.sessionId).push(s); }
+      for (const arr of m.values()) arr.sort((a, b) => a.exOrder - b.exOrder || a.idx - b.idx);
+      this._setsBySession = m;
+    }
+    return this._setsBySession.get(sessionId) || [];
+  },
+  /** Sesiones terminadas, más reciente primero */
+  doneSessions() {
+    if (!this._doneSessions) this._doneSessions = Store.all('sessions').filter(s => s.endedAt).sort((a, b) => b.startedAt - a.startedAt);
+    return this._doneSessions;
+  },
+};
+
+const settings = () => Object.assign({ restSec: 90, sound: true, vibrate: true, syncUrl: '', token: '' }, Store.meta.settings || {});
+const setSettings = patch => Store.setMeta({ settings: Object.assign(settings(), patch) });
+
+function seedIfEmpty() {
+  if (Store.mem.exercises.size) return;
+  for (const [name, muscle, equipment, kind = 'weight'] of SEED)
+    Store.raw('exercises', { id: 'ex-' + slug(name), name, muscle, equipment, kind, custom: false, updatedAt: 0, deleted: false });
+}
+
+/* =====================================================================
+   Dominio: cálculos de entrenamiento
+   ===================================================================== */
+const exName = id => (Store.mem.exercises.get(id) || {}).name || 'Ejercicio eliminado';
+const exKind = id => (Store.mem.exercises.get(id) || {}).kind || 'weight';
+/** 1RM estimado (Epley). Solo tiene sentido hasta ~12 reps. */
+const e1rm = (w, r) => (!w || !r || r > 15) ? 0 : (r === 1 ? w : w * (1 + r / 30));
+const isWork = s => s.done && s.setType !== 'W';
+const setVolume = s => (isWork(s) && s.weight && s.reps) ? s.weight * s.reps : 0;
+
+function sessionStats(sessionId) {
+  const sets = Idx.setsOf(sessionId).filter(s => s.done);
+  return {
+    sets: sets.filter(s => s.setType !== 'W').length,
+    volume: sets.reduce((a, s) => a + setVolume(s), 0),
+    exercises: new Set(sets.map(s => s.exOrder)).size,
+  };
+}
+
+/** Series de la última vez que se hizo ese ejercicio (para "Anterior") */
+function previousSets(exerciseId, excludeSessionId) {
+  for (const s of Idx.doneSessions()) {
+    if (s.id === excludeSessionId) continue;
+    const sets = Idx.setsOf(s.id).filter(x => x.exerciseId === exerciseId && x.done);
+    if (sets.length) {
+      const firstBlock = sets[0].exOrder;
+      return sets.filter(x => x.exOrder === firstBlock);
+    }
+  }
+  return [];
+}
+
+function fmtSet(s, kind) {
+  if (!s) return '—';
+  if (kind === 'cardio') return [s.durationSec ? fmtNum(s.durationSec / 60, 0) + ' min' : '', s.distanceKm ? fmtNum(s.distanceKm, 2) + ' km' : ''].filter(Boolean).join(' · ') || '—';
+  if (kind === 'time') return s.durationSec ? fmtClock(s.durationSec) : '—';
+  if (kind === 'bodyweight') return (s.weight ? `+${fmtNum(s.weight)}kg × ` : '') + (s.reps ?? '—') + (s.weight ? '' : ' reps');
+  return `${fmtNum(s.weight ?? 0)} × ${s.reps ?? '—'}`;
+}
+
+/** Récords históricos por ejercicio (excluyendo una sesión opcional) */
+function exerciseBests(exerciseId, excludeSessionId) {
+  let best1rm = 0, bestW = 0, bestVol = 0;
+  for (const s of Idx.doneSessions()) {
+    if (s.id === excludeSessionId) continue;
+    let vol = 0;
+    for (const x of Idx.setsOf(s.id)) {
+      if (x.exerciseId !== exerciseId || !isWork(x)) continue;
+      best1rm = Math.max(best1rm, e1rm(x.weight, x.reps)); bestW = Math.max(bestW, x.weight || 0); vol += setVolume(x);
+    }
+    bestVol = Math.max(bestVol, vol);
+  }
+  return { best1rm, bestW, bestVol };
+}
+
+function detectPRs(sessionId) {
+  const prs = [];
+  const sets = Idx.setsOf(sessionId).filter(isWork);
+  const byEx = new Map();
+  for (const s of sets) { if (!byEx.has(s.exerciseId)) byEx.set(s.exerciseId, []); byEx.get(s.exerciseId).push(s); }
+  for (const [exId, arr] of byEx) {
+    const kind = exKind(exId); if (kind !== 'weight' && kind !== 'bodyweight') continue;
+    const prev = exerciseBests(exId, sessionId);
+    if (!prev.best1rm && !prev.bestW) continue; // primera vez: no cuenta como récord
+    const b = Math.max(...arr.map(s => e1rm(s.weight, s.reps)));
+    const w = Math.max(...arr.map(s => s.weight || 0));
+    if (b > prev.best1rm + 0.01) prs.push({ exId, what: '1RM estimado', val: fmtNum(b) + ' kg' });
+    else if (w > prev.bestW) prs.push({ exId, what: 'Peso máximo', val: fmtNum(w) + ' kg' });
+  }
+  return prs;
+}
+
+/* =====================================================================
+   Estado de UI y render
+   ===================================================================== */
+const UI = { tab: 'train', modals: [], progressEx: null, histLimit: 30 };
+
+function render() {
+  const active = activeSession();
+  $('#nav').innerHTML = [['train', 'Entrenar', 'train'], ['routines', 'Rutinas', 'list'], ['history', 'Historial', 'clock'], ['progress', 'Progreso', 'chart'], ['settings', 'Ajustes', 'gear']]
+    .map(([k, l, i]) => `<button class="${UI.tab === k ? 'on' : ''}" data-a="tab" data-v="${k}">${icon(i)}<span>${l}${k === 'train' && active && UI.tab !== 'train' ? ' •' : ''}</span></button>`).join('');
+  const view = { train: viewTrain, routines: viewRoutines, history: viewHistory, progress: viewProgress, settings: viewSettings }[UI.tab];
+  $('#view').innerHTML = view();
+  renderModals();
+  tickElapsed();
+}
+function renderModals() {
+  $('#modals').innerHTML = UI.modals.map((m, i) => `<div class="modal-wrap" data-modal="${i}">${m.render()}</div>`).join('');
+  document.body.style.overflow = UI.modals.length ? 'hidden' : '';
+}
+function openModal(m) { UI.modals.push(m); renderModals(); m.mounted && m.mounted(); }
+function closeModal() { UI.modals.pop(); renderModals(); }
+function rerenderModal() { const scroll = $('#modals .modal-wrap:last-child .modal-b')?.scrollTop; renderModals(); const b = $('#modals .modal-wrap:last-child .modal-b'); if (b && scroll) b.scrollTop = scroll; }
+
+let toastT;
+function toast(msg, ms = 2200) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
+
+/** Diálogo de confirmación propio (los alert/confirm nativos bloquean en PWA iOS) */
+function ask(title, body, okLabel = 'Aceptar', danger = false) {
+  return new Promise(resolve => {
+    openModal({
+      render: () => `<div class="modal"><div class="modal-h"><h2>${esc(title)}</h2></div>
+        <div class="modal-b"><p class="muted" style="margin:0">${body}</p></div>
+        <div class="modal-f"><button class="btn grow" data-a="ask-no">Cancelar</button><button class="btn grow ${danger ? 'bad' : 'pri'}" data-a="ask-yes">${esc(okLabel)}</button></div></div>`,
+      resolve,
+    });
+  });
+}
+
+/* ---------------- Entrenar ---------------- */
+const activeSession = () => { const id = Store.meta.activeSessionId; const s = id && Store.get('sessions', id); return s && !s.endedAt ? s : null; };
+
+function viewTrain() {
+  const s = activeSession();
+  if (s) return viewSession(s);
+  const routines = Store.all('routines').sort((a, b) => (b.lastUsed || 0) - (a.lastUsed || 0) || a.name.localeCompare(b.name));
+  const wk = weekStart(now());
+  const thisWeek = Idx.doneSessions().filter(x => x.startedAt >= wk).length;
+  return `<header class="top"><h1>Entrenar</h1><span class="badge ac">${thisWeek} esta semana</span></header>
+    <button class="btn pri block" data-a="start-empty">${icon('plus')} Entreno vacío</button>
+    <h2 style="margin-top:22px">Empezar una rutina</h2>
+    ${routines.length ? routines.map(r => `
+      <div class="card tap" data-a="start-routine" data-v="${r.id}">
+        <div class="row between"><h3>${esc(r.name)}</h3>${icon('play')}</div>
+        <div class="small muted" style="margin-top:4px">${esc((r.items || []).map(it => exName(it.exerciseId)).join(' · ')) || 'Sin ejercicios'}</div>
+        ${r.lastUsed ? `<div class="tiny muted" style="margin-top:6px">Última vez: ${fmtDate(r.lastUsed)}</div>` : ''}
+      </div>`).join('') : `<div class="card empty"><div class="big">📋</div>Todavía no tenés rutinas.<br><button class="btn ghost" data-a="tab" data-v="routines">Crear la primera</button></div>`}`;
+}
+
+function viewSession(s) {
+  const sets = Idx.setsOf(s.id);
+  const blocks = s.blocks || [];
+  const doneCount = sets.filter(x => x.done).length;
+  return `<div class="sess-head"><div class="row between">
+      <div class="grow"><input value="${esc(s.name)}" data-f="sess-name" style="background:transparent;border:0;padding:0;font-size:20px;font-weight:700"><div class="elapsed" id="elapsed"></div></div>
+      <button class="btn ok" data-a="finish">Terminar</button></div>
+      <div class="tiny muted" style="margin-top:4px">${doneCount} series hechas · ${fmtKg(sets.reduce((a, x) => a + setVolume(x), 0))}</div></div>
+    ${blocks.map(b => viewBlock(s, b, sets.filter(x => x.exOrder === b.exOrder))).join('')}
+    <button class="btn block" data-a="add-exercise">${icon('plus')} Agregar ejercicio</button>
+    <button class="btn bad block" style="margin-top:10px" data-a="discard">Descartar entreno</button>`;
+}
+
+function viewBlock(s, b, sets) {
+  const kind = exKind(b.exerciseId);
+  const prev = previousSets(b.exerciseId, s.id);
+  const prevWork = prev; // índice por posición
+  let n = 0;
+  const cols = kind === 'cardio' ? ['min', 'km'] : kind === 'time' ? ['seg'] : [kind === 'bodyweight' ? '+kg' : 'kg', 'reps'];
+  const gridCls = kind === 'time' ? 'time' : kind === 'cardio' ? 'cardio' : '';
+  return `<div class="ex-block">
+    <div class="row between"><div class="ex-title grow">${esc(exName(b.exerciseId))}</div>
+      <button class="icon-btn" data-a="block-menu" data-v="${b.exOrder}" aria-label="Opciones">${icon('dots')}</button></div>
+    <div class="row" style="gap:8px;margin-top:2px"><span class="rest-pill">Descanso ${fmtClock(b.restSec ?? settings().restSec)}</span>${b.target ? `<span class="rest-pill">· Objetivo ${esc(b.target)}</span>` : ''}</div>
+    ${b.note ? `<div class="ex-note card" style="margin:8px 0 0">${esc(b.note)}</div>` : ''}
+    <div class="set-grid set-hd ${gridCls}"><span>Serie</span><span>Anterior</span>${cols.map(c => `<span>${c}</span>`).join('')}<span>${icon('check')}</span></div>
+    ${sets.map((x, i) => {
+      const label = x.setType === 'N' ? ++n : { W: 'C', D: 'D', F: 'F' }[x.setType];
+      const p = prevWork[i];
+      const ph = field => p ? (field === 'min' ? (p.durationSec ? fmtNum(p.durationSec / 60, 0) : '') : field === 'seg' ? (p.durationSec ?? '') : field === 'km' ? (p.distanceKm ?? '') : field === 'reps' ? (p.reps ?? '') : (p.weight ?? '')) : '';
+      const val = field => field === 'min' ? (x.durationSec != null ? String(Math.round(x.durationSec / 6) / 10) : '') : field === 'seg' ? (x.durationSec ?? '') : field === 'km' ? (x.distanceKm ?? '') : field === 'reps' ? (x.reps ?? '') : (x.weight ?? '');
+      return `<div class="set-grid set-row ${x.done ? 'done' : ''} ${gridCls}" data-set="${x.id}">
+        <button class="set-type ${x.setType}" data-a="set-type" data-v="${x.id}">${label}</button>
+        <div class="prev" data-a="use-prev" data-v="${x.id}">${p ? esc(fmtSet(p, kind)) : '—'}</div>
+        ${cols.map(c => `<input inputmode="${c === 'reps' || c === 'seg' ? 'numeric' : 'decimal'}" data-f="set" data-k="${c}" data-v="${x.id}" value="${esc(dec(val(c)))}" placeholder="${esc(dec(ph(c)))}">`).join('')}
+        <button class="check" data-a="set-done" data-v="${x.id}" aria-label="Completar serie">${icon('check')}</button>
+      </div>`;
+    }).join('')}
+    <button class="add-set" data-a="add-set" data-v="${b.exOrder}">+ Agregar serie</button>
+  </div>`;
+}
+
+let elapsedTimer;
+function tickElapsed() {
+  clearInterval(elapsedTimer);
+  const s = activeSession(); if (!s || UI.tab !== 'train') return;
+  const upd = () => { const el = $('#elapsed'); if (el) el.textContent = fmtClock((now() - s.startedAt) / 1000); };
+  upd(); elapsedTimer = setInterval(upd, 1000);
+}
+
+function startSession(routine) {
+  if (activeSession()) { toast('Ya tenés un entreno en curso'); UI.tab = 'train'; render(); return; }
+  const s = { id: uid(), name: routine ? routine.name : nombreEntrenoLibre(), routineId: routine ? routine.id : null, startedAt: now(), endedAt: null, notes: '', blocks: [] };
+  if (routine) {
+    (routine.items || []).forEach((it, i) => {
+      s.blocks.push({ exOrder: i, exerciseId: it.exerciseId, restSec: it.restSec ?? null, target: it.target || '', note: it.note || '' });
+      const n = Math.max(1, it.sets || 3);
+      for (let k = 0; k < n; k++) Store.save('sets', newSet(s.id, it.exerciseId, i, k));
+    });
+    routine.lastUsed = now(); Store.save('routines', routine);
+  }
+  Store.save('sessions', s);
+  Store.setMeta({ activeSessionId: s.id });
+  UI.tab = 'train'; render(); window.scrollTo(0, 0);
+}
+function nombreEntrenoLibre() { const h = new Date().getHours(); return h < 12 ? 'Entreno de la mañana' : h < 19 ? 'Entreno de la tarde' : 'Entreno de la noche'; }
+const newSet = (sessionId, exerciseId, exOrder, idx, setType = 'N') => ({ id: uid(), sessionId, exerciseId, exOrder, idx, setType, weight: null, reps: null, rpe: null, durationSec: null, distanceKm: null, done: false });
+
+function addBlocks(s, exerciseIds) {
+  let order = Math.max(-1, ...(s.blocks || []).map(b => b.exOrder));
+  for (const exId of exerciseIds) {
+    order++;
+    s.blocks.push({ exOrder: order, exerciseId: exId, restSec: null, target: '', note: '' });
+    const prevN = previousSets(exId, s.id).length;
+    for (let k = 0; k < Math.max(1, Math.min(prevN || 3, 8)); k++) Store.save('sets', newSet(s.id, exId, order, k));
+  }
+  Store.save('sessions', s);
+}
+
+async function finishSession() {
+  const s = activeSession(); if (!s) return;
+  const sets = Idx.setsOf(s.id);
+  const done = sets.filter(x => x.done);
+  if (!done.length) {
+    if (await ask('No marcaste ninguna serie', 'Para guardar el entreno tenés que completar al menos una serie. ¿Querés descartarlo?', 'Descartar', true)) discardSession();
+    return;
+  }
+  const pending = sets.length - done.length;
+  if (pending && !(await ask('Terminar entreno', `Hay ${pending} serie(s) sin marcar. Se van a borrar.`, 'Terminar'))) return;
+  sets.filter(x => !x.done).forEach(x => Store.remove('sets', x.id));
+  const used = new Set(done.map(x => x.exOrder));
+  s.blocks = (s.blocks || []).filter(b => used.has(b.exOrder));
+  s.endedAt = now(); Store.save('sessions', s);
+  Store.setMeta({ activeSessionId: null });
+  Rest.stop();
+  const st = sessionStats(s.id), prs = detectPRs(s.id);
+  render();
+  openModal({
+    render: () => `<div class="modal"><div class="modal-h"><h2>¡Buen entreno! 💪</h2></div><div class="modal-b">
+      <h3>${esc(s.name)}</h3><div class="small muted">${fmtDateLong(s.startedAt)}</div>
+      <div class="stats" style="margin:14px 0"><div class="stat"><b>${fmtDur(s.endedAt - s.startedAt)}</b><span>Duración</span></div>
+      <div class="stat"><b>${fmtKg(st.volume)}</b><span>Volumen</span></div><div class="stat"><b>${st.sets}</b><span>Series</span></div></div>
+      ${prs.length ? `<h3 class="pr" style="margin-bottom:6px">${icon('trophy')} Récords nuevos</h3>${prs.map(p => `<div class="list-item"><div class="grow">${esc(exName(p.exId))}</div><div class="small muted">${p.what}</div><b class="pr">${p.val}</b></div>`).join('')}` : ''}
+      ${s.routineId && Store.get('routines', s.routineId) ? '' : `<button class="btn block" style="margin-top:12px" data-a="save-as-routine" data-v="${s.id}">${icon('copy')} Guardar como rutina</button>`}
+      </div><div class="modal-f"><button class="btn pri grow" data-a="close-modal">Listo</button></div></div>`,
+  });
+  Sync.schedule(500);
+}
+function discardSession() {
+  const s = activeSession(); if (!s) return;
+  Idx.setsOf(s.id).forEach(x => Store.remove('sets', x.id));
+  Store.remove('sessions', s.id);
+  Store.setMeta({ activeSessionId: null }); Rest.stop(); render(); toast('Entreno descartado');
+}
+
+/* ---------------- Timer de descanso ---------------- */
+const Rest = {
+  end: 0, total: 0, t: null,
+  start(sec) { if (!sec) return; this.total = sec; this.end = now() + sec * 1000; Store.setMeta({ rest: { end: this.end, total: sec } }); this.loop(); },
+  add(d) { if (!this.end) return; this.end += d * 1000; this.total = Math.max(1, this.total + d); Store.setMeta({ rest: { end: this.end, total: this.total } }); this.paint(); },
+  stop() { clearInterval(this.t); this.end = 0; $('#restbar').classList.remove('show'); document.body.classList.remove('resting'); Store.setMeta({ rest: null }); },
+  loop() { clearInterval(this.t); $('#restbar').classList.add('show'); document.body.classList.add('resting'); this.paint(); this.t = setInterval(() => this.paint(), 250); },
+  paint() {
+    const left = (this.end - now()) / 1000;
+    if (left <= 0) { this.stop(); alertEnd(); return; }
+    $('#rest-t').textContent = fmtClock(Math.ceil(left));
+    $('#rest-p').style.width = (100 * (1 - left / this.total)) + '%';
+  },
+  resume() { const r = Store.meta.rest; if (r && r.end > now()) { this.end = r.end; this.total = r.total; this.loop(); } },
+};
+let audioCtx;
+function unlockAudio() { try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) {} }
+function alertEnd() {
+  const st = settings();
+  if (st.vibrate && navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  if (st.sound && audioCtx) {
+    [0, 0.22].forEach(off => { const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.frequency.value = 880; o.connect(g); g.connect(audioCtx.destination);
+      const t = audioCtx.currentTime + off; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18); o.start(t); o.stop(t + 0.2); });
+  }
+  toast('⏱ ¡Terminó el descanso!');
+}
+
+/* ---------------- Selector de ejercicios ---------------- */
+function openPicker({ multi = true, title = 'Agregar ejercicios', onPick }) {
+  const st = { q: '', muscle: '', sel: [] };
+  const m = {
+    st, onPick, multi,
+    render() {
+      const q = slug(st.q);
+      const list = Store.all('exercises').filter(e => (!st.muscle || e.muscle === st.muscle) && (!q || slug(e.name + ' ' + e.equipment).includes(q))).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+      return `<div class="modal full"><div class="modal-h"><button class="icon-btn" data-a="close-modal">${icon('x')}</button><h2>${esc(title)}</h2>
+        <button class="btn sm ghost" data-a="ex-new">Crear</button></div>
+        <div class="modal-b">
+          <input placeholder="Buscar ejercicio…" data-f="pick-q" value="${esc(st.q)}" autocomplete="off">
+          <div class="chips" style="margin:10px 0 4px">${['', ...MUSCLES].map(mu => `<button class="chip ${st.muscle === mu ? 'on' : ''}" data-a="pick-muscle" data-v="${mu}">${mu || 'Todos'}</button>`).join('')}</div>
+          <div id="pick-list">${list.map(e => { const i = st.sel.indexOf(e.id); return `<div class="list-item" data-a="pick-toggle" data-v="${e.id}" style="cursor:pointer">
+            <div class="grow"><div style="font-weight:600">${esc(e.name)}</div><div class="tiny muted">${esc(e.muscle)} · ${esc(e.equipment || '')}${e.custom ? ' · propio' : ''}</div></div>
+            ${i >= 0 ? `<span class="badge ac">${multi ? i + 1 : '✓'}</span>` : ''}</div>`; }).join('') || '<div class="empty">Sin resultados. Podés crearlo con “Crear”.</div>'}</div>
+        </div>
+        ${multi ? `<div class="modal-f"><button class="btn pri grow" data-a="pick-done" ${st.sel.length ? '' : 'disabled'}>Agregar ${st.sel.length || ''}</button></div>` : ''}</div>`;
+    },
+  };
+  openModal(m);
+}
+function openExerciseForm(ex, onSaved) {
+  const d = ex ? { ...ex } : { id: 'ex-' + uid(), name: '', muscle: 'Pecho', equipment: '', kind: 'weight', custom: true };
+  openModal({
+    d, onSaved,
+    render: () => `<div class="modal"><div class="modal-h"><button class="icon-btn" data-a="close-modal">${icon('back')}</button><h2>${ex ? 'Editar' : 'Nuevo'} ejercicio</h2></div>
+      <div class="modal-b stack">
+        <div><label class="f">Nombre</label><input data-f="exf" data-k="name" value="${esc(d.name)}" placeholder="Ej: Press inclinado en Smith"></div>
+        <div><label class="f">Grupo muscular</label><select data-f="exf" data-k="muscle">${MUSCLES.map(m => `<option ${m === d.muscle ? 'selected' : ''}>${m}</option>`).join('')}</select></div>
+        <div><label class="f">Equipamiento</label><input data-f="exf" data-k="equipment" value="${esc(d.equipment)}" placeholder="Barra, máquina, polea…"></div>
+        <div><label class="f">Qué se registra</label><select data-f="exf" data-k="kind">${Object.entries(KINDS).map(([k, l]) => `<option value="${k}" ${k === d.kind ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      </div><div class="modal-f">${ex ? `<button class="btn bad" data-a="ex-del">${icon('trash')}</button>` : ''}<button class="btn pri grow" data-a="ex-save">Guardar</button></div></div>`,
+  });
+}
+
+/* ---------------- Rutinas ---------------- */
+function viewRoutines() {
+  const rs = Store.all('routines').sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  return `<header class="top"><h1>Rutinas</h1><button class="btn pri sm" data-a="routine-new">${icon('plus')} Nueva</button></header>
+    ${rs.length ? rs.map(r => `<div class="card tap" data-a="routine-edit" data-v="${r.id}">
+      <div class="row between"><h3>${esc(r.name)}</h3><span class="badge">${(r.items || []).length} ej.</span></div>
+      <div class="small muted" style="margin-top:4px">${esc((r.items || []).map(it => `${it.sets || 3}× ${exName(it.exerciseId)}`).join(' · '))}</div></div>`).join('')
+      : `<div class="card empty"><div class="big">🏋️</div>Armá tu primera rutina: elegís ejercicios, series, reps objetivo y descanso.</div>`}
+    <div class="card"><h3>Ejercicios</h3><div class="small muted" style="margin:4px 0 10px">${Store.all('exercises').length} en el catálogo (${Store.all('exercises').filter(e => e.custom).length} propios)</div>
+      <button class="btn sm" data-a="ex-manage">Ver y editar catálogo</button></div>`;
+}
+function openRoutineEditor(r) {
+  const d = r ? JSON.parse(JSON.stringify(r)) : { id: uid(), name: '', notes: '', items: [] };
+  const m = {
+    d, isNew: !r,
+    render: () => `<div class="modal full"><div class="modal-h"><button class="icon-btn" data-a="close-modal">${icon('x')}</button><h2>${r ? 'Editar rutina' : 'Nueva rutina'}</h2>
+      <button class="btn sm pri" data-a="routine-save">Guardar</button></div>
+      <div class="modal-b">
+        <input data-f="rt-name" value="${esc(d.name)}" placeholder="Nombre (ej: Push A, Piernas, Full body)" style="font-size:18px;font-weight:600">
+        <textarea data-f="rt-notes" rows="2" placeholder="Notas (opcional)" style="margin-top:8px">${esc(d.notes || '')}</textarea>
+        <div style="margin-top:14px">${d.items.map((it, i) => `<div class="card" style="padding:12px">
+          <div class="row"><div class="grow" style="font-weight:650;color:var(--ac2)">${i + 1}. ${esc(exName(it.exerciseId))}</div>
+            <button class="icon-btn" data-a="rt-up" data-v="${i}" ${i ? '' : 'disabled'}>${icon('up')}</button>
+            <button class="icon-btn" data-a="rt-down" data-v="${i}" ${i < d.items.length - 1 ? '' : 'disabled'}>${icon('down')}</button>
+            <button class="icon-btn" data-a="rt-del" data-v="${i}">${icon('trash')}</button></div>
+          <div class="row" style="margin-top:8px;gap:8px">
+            <div class="grow"><label class="f">Series</label><input inputmode="numeric" data-f="rt-item" data-i="${i}" data-k="sets" value="${it.sets ?? 3}"></div>
+            <div class="grow"><label class="f">Objetivo</label><input data-f="rt-item" data-i="${i}" data-k="target" value="${esc(it.target || '')}" placeholder="8-12"></div>
+            <div class="grow"><label class="f">Descanso (s)</label><input inputmode="numeric" data-f="rt-item" data-i="${i}" data-k="restSec" value="${it.restSec ?? ''}" placeholder="${settings().restSec}"></div>
+          </div>
+          <input data-f="rt-item" data-i="${i}" data-k="note" value="${esc(it.note || '')}" placeholder="Nota (técnica, agarre, tempo…)" style="margin-top:8px"></div>`).join('')}</div>
+        <button class="btn block" data-a="rt-add">${icon('plus')} Agregar ejercicios</button>
+        ${r ? `<div class="sep"></div><div class="row"><button class="btn grow" data-a="rt-dup">${icon('copy')} Duplicar</button><button class="btn bad grow" data-a="rt-remove">${icon('trash')} Eliminar</button></div>` : ''}
+      </div></div>`,
+  };
+  openModal(m);
+}
+
+/* ---------------- Historial ---------------- */
+function viewHistory() {
+  const all = Idx.doneSessions();
+  const list = all.slice(0, UI.histLimit);
+  let lastMonth = '';
+  return `<header class="top"><h1>Historial</h1><span class="badge">${all.length} entrenos</span></header>
+    ${list.length ? list.map(s => {
+      const d = new Date(s.startedAt), mk = `${MESES[d.getMonth()]} ${d.getFullYear()}`;
+      const head = mk !== lastMonth ? `<div class="small muted" style="margin:16px 2px 8px;text-transform:capitalize">${mk}</div>` : '';
+      lastMonth = mk; const st = sessionStats(s.id);
+      const exs = (s.blocks || []).map(b => `${Idx.setsOf(s.id).filter(x => x.exOrder === b.exOrder && x.done).length}× ${exName(b.exerciseId)}`);
+      return head + `<div class="card tap" data-a="session-open" data-v="${s.id}">
+        <div class="row between"><h3>${esc(s.name)}</h3><span class="small muted">${fmtDate(s.startedAt)}</span></div>
+        <div class="row small muted" style="gap:14px;margin:6px 0">${icon('clock')} ${fmtDur(s.endedAt - s.startedAt)} <span>${fmtKg(st.volume)}</span><span>${st.sets} series</span></div>
+        <div class="small" style="color:var(--tx2)">${esc(exs.slice(0, 4).join(' · '))}${exs.length > 4 ? ` · +${exs.length - 4}` : ''}</div></div>`;
+    }).join('') + (all.length > list.length ? `<button class="btn block" data-a="hist-more">Ver más</button>` : '')
+      : `<div class="card empty"><div class="big">🗓️</div>Cuando termines tu primer entreno aparece acá.</div>`}`;
+}
+function openSessionDetail(id) {
+  const s = Store.get('sessions', id); if (!s) return;
+  openModal({
+    sid: id,
+    render: () => {
+      const st = sessionStats(s.id), sets = Idx.setsOf(s.id);
+      return `<div class="modal full"><div class="modal-h"><button class="icon-btn" data-a="close-modal">${icon('x')}</button><h2>${esc(s.name)}</h2></div>
+      <div class="modal-b"><div class="small muted">${fmtDateLong(s.startedAt)}</div>
+        <div class="stats" style="margin:12px 0"><div class="stat"><b>${fmtDur(s.endedAt - s.startedAt)}</b><span>Duración</span></div><div class="stat"><b>${fmtKg(st.volume)}</b><span>Volumen</span></div><div class="stat"><b>${st.sets}</b><span>Series</span></div></div>
+        ${(s.blocks || []).map(b => { const k = exKind(b.exerciseId); let n = 0; return `<div class="card"><h3 style="color:var(--ac2)">${esc(exName(b.exerciseId))}</h3>
+          ${sets.filter(x => x.exOrder === b.exOrder).map(x => `<div class="row small" style="padding:4px 0"><span class="set-type ${x.setType}" style="width:24px;height:auto">${x.setType === 'N' ? ++n : { W: 'C', D: 'D', F: 'F' }[x.setType]}</span><span class="grow">${esc(fmtSet(x, k))}</span>${(k === 'weight' || k === 'bodyweight') && x.reps ? `<span class="tiny muted">1RM ${fmtNum(e1rm(x.weight, x.reps))}</span>` : ''}</div>`).join('')}</div>`; }).join('')}
+        <div class="row"><button class="btn grow" data-a="save-as-routine" data-v="${s.id}">${icon('copy')} Guardar como rutina</button><button class="btn bad" data-a="session-del" data-v="${s.id}">${icon('trash')}</button></div>
+      </div></div>`;
+    },
+  });
+}
+function saveSessionAsRoutine(id) {
+  const s = Store.get('sessions', id); if (!s) return;
+  const sets = Idx.setsOf(id);
+  const r = { id: uid(), name: s.name, notes: '', items: (s.blocks || []).map(b => ({ exerciseId: b.exerciseId, sets: sets.filter(x => x.exOrder === b.exOrder && x.done).length || 3, target: b.target || '', restSec: b.restSec ?? null, note: b.note || '' })) };
+  Store.save('routines', r);
+  if (!s.routineId) { s.routineId = r.id; Store.save('sessions', s); }
+  toast('Rutina creada'); closeModal(); render();
+}
+
+/* ---------------- Progreso ---------------- */
+function viewProgress() {
+  const sessions = Idx.doneSessions();
+  if (!sessions.length) return `<header class="top"><h1>Progreso</h1></header><div class="card empty"><div class="big">📈</div>Necesitás al menos un entreno terminado para ver estadísticas.</div>`;
+  // Frecuencia y volumen semanal (últimas 12 semanas)
+  const W = 12, wk0 = weekStart(now()) - (W - 1) * 7 * 864e5;
+  const weeks = Array.from({ length: W }, (_, i) => ({ t: wk0 + i * 7 * 864e5, n: 0, vol: 0 }));
+  for (const s of sessions) { if (s.startedAt < wk0) continue; const i = Math.floor((weekStart(s.startedAt) - wk0) / (7 * 864e5)); if (weeks[i]) { weeks[i].n++; weeks[i].vol += sessionStats(s.id).volume; } }
+  // Series por grupo muscular (30 días)
+  const since = now() - 30 * 864e5, mus = {};
+  for (const s of sessions) { if (s.startedAt < since) break; for (const x of Idx.setsOf(s.id)) if (isWork(x)) { const m = (Store.mem.exercises.get(x.exerciseId) || {}).muscle || 'Otro'; mus[m] = (mus[m] || 0) + 1; } }
+  const musArr = Object.entries(mus).sort((a, b) => b[1] - a[1]); const musMax = Math.max(1, ...musArr.map(x => x[1]));
+  // ejercicios con datos de peso
+  const exWithData = new Map();
+  for (const s of sessions) for (const x of Idx.setsOf(s.id)) if (isWork(x) && x.weight && x.reps) exWithData.set(x.exerciseId, (exWithData.get(x.exerciseId) || 0) + 1);
+  const exList = [...exWithData.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  if (!UI.progressEx || !exWithData.has(UI.progressEx)) UI.progressEx = exList[0] || null;
+  const month = sessions.filter(s => s.startedAt >= new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime()).length;
+  let streak = 0; for (let i = W - 1; i >= 0; i--) { if (weeks[i].n) streak++; else if (i === W - 1) continue; else break; }
+
+  let exHtml = '';
+  if (UI.progressEx) {
+    const pts = [];
+    for (const s of [...sessions].reverse()) {
+      let b = 0, w = 0; for (const x of Idx.setsOf(s.id)) if (x.exerciseId === UI.progressEx && isWork(x)) { b = Math.max(b, e1rm(x.weight, x.reps)); w = Math.max(w, x.weight || 0); }
+      if (b) pts.push({ x: s.startedAt, y: b, w });
+    }
+    const bests = exerciseBests(UI.progressEx);
+    exHtml = `<div class="card"><div class="row between" style="margin-bottom:8px"><h2 style="margin:0">Por ejercicio</h2></div>
+      <select data-f="prog-ex">${exList.map(id => `<option value="${id}" ${id === UI.progressEx ? 'selected' : ''}>${esc(exName(id))}</option>`).join('')}</select>
+      <div class="stats" style="margin:12px 0"><div class="stat"><b>${fmtNum(bests.best1rm)}</b><span>Mejor 1RM est.</span></div><div class="stat"><b>${fmtNum(bests.bestW)}</b><span>Peso máx (kg)</span></div><div class="stat"><b>${fmtKg(bests.bestVol)}</b><span>Mejor volumen</span></div></div>
+      <div class="small muted" style="margin-bottom:4px">1RM estimado por sesión (kg)</div>${lineChart(pts)}</div>`;
+  }
+  return `<header class="top"><h1>Progreso</h1></header>
+    <div class="stats" style="margin-bottom:12px"><div class="stat"><b>${month}</b><span>Entrenos este mes</span></div><div class="stat"><b>${streak}</b><span>Semanas seguidas</span></div><div class="stat"><b>${sessions.length}</b><span>Total</span></div></div>
+    ${exHtml}
+    <div class="card"><h2>Entrenos por semana</h2>${barChart(weeks.map(w => w.n), weeks.map(w => `${new Date(w.t).getDate()}/${new Date(w.t).getMonth() + 1}`))}</div>
+    <div class="card"><h2>Volumen semanal</h2>${barChart(weeks.map(w => Math.round(w.vol)), weeks.map(w => `${new Date(w.t).getDate()}/${new Date(w.t).getMonth() + 1}`), v => v >= 1000 ? fmtNum(v / 1000, 1) + 't' : v)}</div>
+    <div class="card"><h2>Series por grupo muscular <span class="small muted">· 30 días</span></h2>
+      ${musArr.length ? musArr.map(([m, n]) => `<div class="hbar"><span>${m}</span><div class="t"><div class="b" style="width:${100 * n / musMax}%"></div></div><span class="muted" style="text-align:right">${n}</span></div>`).join('') : '<div class="small muted">Sin datos en los últimos 30 días.</div>'}</div>`;
+}
+
+/* Gráficos SVG propios (sin librerías: funcionan offline) */
+function lineChart(pts) {
+  if (pts.length < 2) return `<div class="small muted" style="padding:20px 0;text-align:center">${pts.length ? `Un solo registro: ${fmtNum(pts[0].y)} kg. Con más sesiones vas a ver la curva.` : 'Sin datos.'}</div>`;
+  const W = 340, H = 160, L = 34, R = 8, T = 10, B = 22;
+  const ys = pts.map(p => p.y); let y0 = Math.min(...ys), y1 = Math.max(...ys); const padY = Math.max(2, (y1 - y0) * 0.15); y0 = Math.max(0, y0 - padY); y1 += padY;
+  const x0 = pts[0].x, x1 = pts[pts.length - 1].x || x0 + 1;
+  const X = x => L + (W - L - R) * ((x - x0) / Math.max(1, x1 - x0)), Y = y => T + (H - T - B) * (1 - (y - y0) / (y1 - y0));
+  const ticks = [0, .5, 1].map(f => y0 + (y1 - y0) * f);
+  const path = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p.x).toFixed(1)},${Y(p.y).toFixed(1)}`).join('');
+  const best = Math.max(...ys);
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}">
+    ${ticks.map(t => `<line x1="${L}" x2="${W - R}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)" stroke-width=".6"/><text x="${L - 4}" y="${Y(t) + 3}" text-anchor="end">${fmtNum(t, 0)}</text>`).join('')}
+    <path d="${path}" fill="none" stroke="var(--ac)" stroke-width="2" stroke-linejoin="round"/>
+    ${pts.map(p => `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${p.y === best ? 4 : 2.6}" fill="${p.y === best ? 'var(--warn)' : 'var(--ac)'}"/>`).join('')}
+    <text x="${L}" y="${H - 6}">${fmtDate(x0)}</text><text x="${W - R}" y="${H - 6}" text-anchor="end">${fmtDate(x1)}</text></svg>`;
+}
+function barChart(vals, labels, fmt = v => v) {
+  const W = 340, H = 140, T = 14, B = 20, n = vals.length, max = Math.max(1, ...vals), bw = (W / n) * 0.62;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}">${vals.map((v, i) => { const h = (H - T - B) * v / max, x = (W / n) * i + (W / n - bw) / 2, y = H - B - h;
+    return `<rect x="${x}" y="${y}" width="${bw}" height="${Math.max(h, v ? 2 : 1)}" rx="3" fill="${i === n - 1 ? 'var(--ac)' : 'var(--ac2)'}" opacity="${v ? (i === n - 1 ? 1 : .55) : .2}"/>${v ? `<text x="${x + bw / 2}" y="${y - 3}" text-anchor="middle">${fmt(v)}</text>` : ''}${i % 2 === n % 2 ? '' : `<text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${labels[i]}</text>`}`; }).join('')}</svg>`;
+}
+
+/* ---------------- Ajustes ---------------- */
+function viewSettings() {
+  const s = settings(), m = Store.meta;
+  const pend = TABLES.reduce((a, t) => a + [...Store.mem[t].values()].filter(x => x._dirty).length, 0);
+  return `<header class="top"><h1>Ajustes</h1></header>
+    ${Store.volatile ? `<div class="card" style="border-color:var(--bad)"><b style="color:var(--bad)">Modo vista previa</b><div class="small muted">Este navegador no permite guardar datos: lo que cargues se pierde al cerrar. Instalá la app desde su URL para usarla en serio.</div></div>` : ''}
+    <div class="card stack"><h2>Entrenamiento</h2>
+      <div><label class="f">Descanso por defecto (segundos)</label><input inputmode="numeric" data-f="set-rest" value="${s.restSec}"></div>
+      <label class="row"><input type="checkbox" data-f="set-sound" ${s.sound ? 'checked' : ''} style="width:auto"> Sonido al terminar el descanso</label>
+      <label class="row"><input type="checkbox" data-f="set-vib" ${s.vibrate ? 'checked' : ''} style="width:auto"> Vibración</label></div>
+    <div class="card stack"><h2>Sincronización con Google Sheets</h2>
+      <div><label class="f">URL de la Web App (Apps Script)</label><input data-f="set-url" value="${esc(s.syncUrl)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></div>
+      <div><label class="f">Token</label><input data-f="set-token" value="${esc(s.token)}" placeholder="El que te muestra setup() en Apps Script" autocomplete="off"></div>
+      <div class="row between"><div class="small muted" id="sync-status">${esc(Sync.statusText())}${pend ? ` · ${pend} cambio(s) pendientes` : ''}</div>
+      <button class="btn sm pri" data-a="sync-now">${icon('sync')} Sincronizar</button></div></div>
+    <div class="card stack"><h2>Datos</h2>
+      <button class="btn block" data-a="export-csv">Exportar series a CSV (Excel)</button>
+      <button class="btn block" data-a="export-json">Descargar backup completo (JSON)</button>
+      <button class="btn block" data-a="import-json">Restaurar backup (JSON)</button>
+      <input type="file" id="import-file" accept="application/json,.json" style="display:none"></div>
+    <div class="tiny muted" style="text-align:center;margin-top:18px">Fierro v${APP_VERSION} · ${Store.all('sessions').length} entrenos · ${Store.all('sets').length} series</div>`;
+}
+
+/* =====================================================================
+   Sincronización con Apps Script (push de cambios locales + pull
+   de lo nuevo en el servidor). Last-write-wins por updatedAt.
+   ===================================================================== */
+const Sync = {
+  timer: null, busy: false, last: '',
+  statusText() {
+    const m = Store.meta; if (!settings().syncUrl) return 'Sin configurar';
+    if (this.last) return this.last;
+    return m.lastSyncOk ? `Última sync: ${fmtDate(m.lastSyncOk)} ${pad(new Date(m.lastSyncOk).getHours())}:${pad(new Date(m.lastSyncOk).getMinutes())}` : 'Nunca sincronizado';
+  },
+  status(t) { this.last = t; const el = $('#sync-status'); if (el) el.textContent = t; },
+  schedule(ms = 5000) { if (!settings().syncUrl) return; clearTimeout(this.timer); this.timer = setTimeout(() => this.run().catch(() => {}), ms); },
+  async run({ manual = false } = {}) {
+    const st = settings();
+    if (!st.syncUrl) throw new Error('Cargá la URL de la Web App');
+    if (this.busy) return;
+    if (!navigator.onLine) { this.status('Sin conexión: se sincroniza cuando vuelva'); return; }
+    this.busy = true; this.status('Sincronizando…');
+    try {
+      const push = {}, pushed = [];
+      for (const t of TABLES) push[t] = [...Store.mem[t].values()].filter(r => r._dirty).map(r => { pushed.push([t, r.id, r.updatedAt]); const { _dirty, ...rest } = r; return rest; });
+      const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), 30000);
+      const res = await fetch(st.syncUrl, { method: 'POST', body: JSON.stringify({ token: st.token, since: Store.meta.lastSync || 0, push, client: APP_VERSION }), signal: ctrl.signal, redirect: 'follow' });
+      clearTimeout(to);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || 'Error del servidor');
+      for (const [t, id, v] of pushed) { const r = Store.mem[t].get(id); if (r && r.updatedAt === v) { delete r._dirty; Store.raw(t, r); } }
+      let changed = 0;
+      for (const t of TABLES) for (const rem of (data.pull && data.pull[t]) || []) {
+        delete rem._srv;
+        const loc = Store.mem[t].get(rem.id);
+        if (loc && (loc._dirty ? loc.updatedAt >= rem.updatedAt : loc.updatedAt === rem.updatedAt)) continue;
+        Store.raw(t, rem); changed++;
+      }
+      Store.setMeta({ lastSync: data.serverTime, lastSyncOk: now() });
+      this.last = '';
+      this.status(this.statusText() + (pushed.length || changed ? ` · ↑${pushed.length} ↓${changed}` : ''));
+      if (changed && !$('#modals').children.length && !(UI.tab === 'train' && activeSession())) render();
+      if (manual) toast('Sincronizado ✓');
+    } catch (e) {
+      this.status('Error: ' + (e.name === 'AbortError' ? 'tiempo agotado' : e.message));
+      if (manual) toast('No se pudo sincronizar: ' + e.message, 3500);
+      throw e;
+    } finally { this.busy = false; }
+  },
+};
+
+/* ---------------- Export / import ---------------- */
+function download(name, content, type) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([content], { type })); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function exportCSV() {
+  const rows = [['fecha', 'hora', 'entreno', 'ejercicio', 'grupo', 'orden', 'serie', 'tipo', 'kg', 'reps', 'rpe', 'segundos', 'km', '1rm_est', 'volumen']];
+  for (const s of [...Idx.doneSessions()].reverse()) {
+    const d = new Date(s.startedAt);
+    for (const x of Idx.setsOf(s.id)) {
+      if (!x.done) continue; const ex = Store.mem.exercises.get(x.exerciseId) || {};
+      rows.push([`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, `${pad(d.getHours())}:${pad(d.getMinutes())}`, s.name, ex.name || '', ex.muscle || '', x.exOrder + 1, x.idx + 1,
+        { N: 'normal', W: 'calentamiento', D: 'drop', F: 'fallo' }[x.setType], x.weight ?? '', x.reps ?? '', x.rpe ?? '', x.durationSec ?? '', x.distanceKm ?? '',
+        e1rm(x.weight, x.reps) ? fmtNum(e1rm(x.weight, x.reps)) : '', setVolume(x) || '']);
+    }
+  }
+  const csv = '﻿' + rows.map(r => r.map(v => { v = String(v); return /[;"\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }).join(';')).join('\r\n');
+  download(`fierro-series-${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv;charset=utf-8');
+}
+function exportJSON() {
+  const data = { app: 'fierro', version: APP_VERSION, exportedAt: new Date().toISOString(), settings: { restSec: settings().restSec } };
+  TABLES.forEach(t => data[t] = [...Store.mem[t].values()].map(({ _dirty, ...r }) => r));
+  download(`fierro-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data), 'application/json');
+}
+async function importJSON(file) {
+  try {
+    const data = JSON.parse(await file.text());
+    if (data.app !== 'fierro') throw new Error('No es un backup de Fierro');
+    const n = TABLES.reduce((a, t) => a + (data[t] || []).length, 0);
+    if (!(await ask('Restaurar backup', `Se van a combinar ${n} registros con tus datos actuales (gana la versión más nueva de cada uno).`, 'Restaurar'))) return;
+    let c = 0;
+    for (const t of TABLES) for (const r of data[t] || []) { const loc = Store.mem[t].get(r.id); if (!loc || (r.updatedAt || 0) > (loc.updatedAt || 0)) { r._dirty = 1; Store.raw(t, r); c++; } }
+    toast(`${c} registros restaurados`); Sync.schedule(1000); render();
+  } catch (e) { toast('Error al importar: ' + e.message, 3500); }
+}
+
+/* =====================================================================
+   Eventos (delegación)
+   ===================================================================== */
+const topModal = () => UI.modals[UI.modals.length - 1];
+
+document.addEventListener('click', async e => {
+  unlockAudio();
+  const wrap = e.target.closest('.modal-wrap');
+  if (wrap && e.target === wrap) { const m = topModal(); if (m && m.resolve) { m.resolve(false); } closeModal(); return; }
+  const el = e.target.closest('[data-a]'); if (!el || el.disabled) return;
+  const a = el.dataset.a, v = el.dataset.v, m = topModal();
+  const s = activeSession();
+  switch (a) {
+    case 'tab': UI.tab = v; render(); window.scrollTo(0, 0); break;
+    case 'close-modal': closeModal(); break;
+    case 'ask-yes': closeModal(); m.resolve(true); break;
+    case 'ask-no': closeModal(); m.resolve(false); break;
+
+    case 'start-empty': startSession(null); break;
+    case 'start-routine': startSession(Store.get('routines', v)); break;
+    case 'finish': finishSession(); break;
+    case 'discard': if (await ask('Descartar entreno', 'Se borra todo lo cargado en este entreno.', 'Descartar', true)) discardSession(); break;
+    case 'add-exercise': openPicker({ onPick: ids => { addBlocks(activeSession(), ids); render(); } }); break;
+    case 'add-set': {
+      const ord = Number(v), sets = Idx.setsOf(s.id).filter(x => x.exOrder === ord), last = sets[sets.length - 1];
+      const b = s.blocks.find(b => b.exOrder === ord); const ns = newSet(s.id, b.exerciseId, ord, last ? last.idx + 1 : 0);
+      if (last) { ns.weight = last.weight; ns.reps = last.reps; ns.durationSec = last.durationSec; ns.distanceKm = last.distanceKm; }
+      Store.save('sets', ns); render(); break;
+    }
+    case 'set-type': { const x = Store.get('sets', v); x.setType = { N: 'W', W: 'D', D: 'F', F: 'N' }[x.setType]; Store.save('sets', x); render(); break; }
+    case 'use-prev': {
+      el.closest('.set-row').querySelectorAll('input').forEach(inp => { if (!inp.value && inp.placeholder) { inp.value = inp.placeholder; applySetInput(inp); } });
+      break;
+    }
+    case 'set-done': {
+      const x = Store.get('sets', v); const row = el.closest('.set-row');
+      if (!x.done) {
+        row.querySelectorAll('input').forEach(inp => { if (!inp.value && inp.placeholder) { inp.value = inp.placeholder; applySetInput(inp); } });
+        const k = exKind(x.exerciseId);
+        const ok = k === 'cardio' ? (x.durationSec || x.distanceKm) : k === 'time' ? x.durationSec : x.reps;
+        if (!ok) { toast(k === 'cardio' ? 'Cargá minutos o km' : k === 'time' ? 'Cargá los segundos' : 'Cargá las repeticiones'); [...row.querySelectorAll('input')].find(i => !i.value)?.focus(); return; }
+        x.done = true; Store.save('sets', x);
+        const b = s.blocks.find(b => b.exOrder === x.exOrder);
+        if (k !== 'cardio') Rest.start(b && b.restSec != null ? b.restSec : settings().restSec);
+      } else { x.done = false; Store.save('sets', x); }
+      render(); break;
+    }
+    case 'block-menu': {
+      const ord = Number(v), b = s.blocks.find(b => b.exOrder === ord);
+      openModal({
+        ord, render: () => `<div class="modal"><div class="modal-h"><h2>${esc(exName(b.exerciseId))}</h2><button class="icon-btn" data-a="close-modal">${icon('x')}</button></div>
+          <div class="modal-b stack">
+            <div><label class="f">Descanso para este ejercicio (segundos)</label><input inputmode="numeric" data-f="blk-rest" value="${b.restSec ?? ''}" placeholder="${settings().restSec}"></div>
+            <div><label class="f">Nota</label><input data-f="blk-note" value="${esc(b.note || '')}" placeholder="Técnica, máquina, asiento en 4…"></div>
+            <div class="row"><button class="btn grow" data-a="blk-move" data-v="-1">${icon('up')} Subir</button><button class="btn grow" data-a="blk-move" data-v="1">${icon('down')} Bajar</button></div>
+            <button class="btn block" data-a="blk-del-set">Quitar última serie</button>
+            <button class="btn block" data-a="blk-replace">Reemplazar ejercicio</button>
+            <button class="btn bad block" data-a="blk-remove">Quitar ejercicio</button>
+          </div><div class="modal-f"><button class="btn pri grow" data-a="close-modal-render">Listo</button></div></div>`,
+      });
+      break;
+    }
+    case 'close-modal-render': closeModal(); render(); break;
+    case 'blk-move': {
+      const i = s.blocks.findIndex(b => b.exOrder === m.ord), j = i + Number(v);
+      if (j < 0 || j >= s.blocks.length) return;
+      // intercambiar exOrder de los dos bloques y sus series
+      const A = s.blocks[i], B = s.blocks[j], oa = A.exOrder, ob = B.exOrder;
+      Idx.setsOf(s.id).forEach(x => { if (x.exOrder === oa) { x.exOrder = ob; Store.save('sets', x); } else if (x.exOrder === ob) { x.exOrder = oa; Store.save('sets', x); } });
+      A.exOrder = ob; B.exOrder = oa; s.blocks[i] = B; s.blocks[j] = A; m.ord = ob;
+      Store.save('sessions', s); closeModal(); render(); break;
+    }
+    case 'blk-del-set': { const sets = Idx.setsOf(s.id).filter(x => x.exOrder === m.ord); if (sets.length) Store.remove('sets', sets[sets.length - 1].id); closeModal(); render(); break; }
+    case 'blk-remove': {
+      Idx.setsOf(s.id).filter(x => x.exOrder === m.ord).forEach(x => Store.remove('sets', x.id));
+      s.blocks = s.blocks.filter(b => b.exOrder !== m.ord); Store.save('sessions', s); closeModal(); render(); break;
+    }
+    case 'blk-replace': {
+      const ord = m.ord; closeModal();
+      openPicker({ multi: false, title: 'Reemplazar por…', onPick: ([id]) => {
+        const b = s.blocks.find(b => b.exOrder === ord); b.exerciseId = id;
+        Idx.setsOf(s.id).filter(x => x.exOrder === ord).forEach(x => { x.exerciseId = id; x.weight = x.reps = x.durationSec = x.distanceKm = null; x.done = false; Store.save('sets', x); });
+        Store.save('sessions', s); render();
+      } });
+      break;
+    }
+
+    case 'pick-muscle': m.st.muscle = v; rerenderModal(); break;
+    case 'pick-toggle': {
+      if (!m.multi) { closeModal(); m.onPick([v]); break; }
+      const i = m.st.sel.indexOf(v); i >= 0 ? m.st.sel.splice(i, 1) : m.st.sel.push(v); rerenderModal(); break;
+    }
+    case 'pick-done': closeModal(); m.onPick(m.st.sel); break;
+    case 'ex-new': openExerciseForm(null, ex => { const p = topModal(); if (p && p.st) { p.st.q = ''; if (p.multi) p.st.sel.push(ex.id); rerenderModal(); } }); break;
+    case 'ex-manage': openPicker({ multi: false, title: 'Catálogo', onPick: ([id]) => openExerciseForm(Store.get('exercises', id), () => render()) }); break;
+    case 'ex-save': {
+      const d = m.d; d.name = d.name.trim(); if (!d.name) { toast('Poné un nombre'); return; }
+      if (Store.all('exercises').some(x => x.id !== d.id && slug(x.name) === slug(d.name))) { toast('Ya existe un ejercicio con ese nombre'); return; }
+      Store.save('exercises', d); closeModal(); m.onSaved && m.onSaved(d); toast('Ejercicio guardado'); break;
+    }
+    case 'ex-del': {
+      if (!(await ask('Eliminar ejercicio', 'Se oculta del catálogo. Tu historial con este ejercicio se conserva.', 'Eliminar', true))) return;
+      Store.remove('exercises', m.d.id); closeModal(); render(); break;
+    }
+
+    case 'routine-new': openRoutineEditor(null); break;
+    case 'routine-edit': openRoutineEditor(Store.get('routines', v)); break;
+    case 'rt-add': openPicker({ onPick: ids => { ids.forEach(id => m.d.items.push({ exerciseId: id, sets: 3, target: '', restSec: null, note: '' })); rerenderModal(); } }); break;
+    case 'rt-up': case 'rt-down': { const i = Number(v), j = i + (a === 'rt-up' ? -1 : 1); [m.d.items[i], m.d.items[j]] = [m.d.items[j], m.d.items[i]]; rerenderModal(); break; }
+    case 'rt-del': m.d.items.splice(Number(v), 1); rerenderModal(); break;
+    case 'routine-save': {
+      const d = m.d; d.name = d.name.trim(); if (!d.name) { toast('Poné un nombre a la rutina'); return; }
+      const prev = Store.mem.routines.get(d.id); Store.save('routines', Object.assign(prev || {}, d)); closeModal(); render(); toast('Rutina guardada'); break;
+    }
+    case 'rt-dup': { const c = JSON.parse(JSON.stringify(m.d)); c.id = uid(); c.name += ' (copia)'; delete c.lastUsed; delete c.updatedAt; Store.save('routines', c); closeModal(); render(); toast('Rutina duplicada'); break; }
+    case 'rt-remove': if (await ask('Eliminar rutina', 'Tu historial no se toca.', 'Eliminar', true)) { Store.remove('routines', m.d.id); closeModal(); render(); } break;
+
+    case 'session-open': openSessionDetail(v); break;
+    case 'session-del': if (await ask('Eliminar entreno', 'Se borra del historial y de las estadísticas.', 'Eliminar', true)) { Idx.setsOf(v).forEach(x => Store.remove('sets', x.id)); Store.remove('sessions', v); closeModal(); render(); } break;
+    case 'save-as-routine': saveSessionAsRoutine(v); break;
+    case 'hist-more': UI.histLimit += 30; render(); break;
+
+    case 'rest-add': Rest.add(Number(v)); break;
+    case 'rest-skip': Rest.stop(); break;
+    case 'sync-now': Sync.run({ manual: true }).then(() => render()).catch(() => {}); break;
+    case 'export-csv': exportCSV(); break;
+    case 'export-json': exportJSON(); break;
+    case 'import-json': $('#import-file').click(); break;
+  }
+});
+
+/* Inputs: actualizan datos sin re-render (para no perder el foco) */
+function applySetInput(inp) {
+  const x = Store.get('sets', inp.dataset.v); if (!x) return;
+  const k = inp.dataset.k, val = num(inp.value);
+  if (k === 'kg' || k === '+kg') x.weight = val;
+  else if (k === 'reps') x.reps = val == null ? null : Math.round(val);
+  else if (k === 'seg') x.durationSec = val == null ? null : Math.round(val);
+  else if (k === 'min') x.durationSec = val == null ? null : Math.round(val * 60);
+  else if (k === 'km') x.distanceKm = val;
+  Store.save('sets', x);
+}
+document.addEventListener('input', e => {
+  const el = e.target, f = el.dataset.f; if (!f) return;
+  const m = topModal(), s = activeSession();
+  switch (f) {
+    case 'set': applySetInput(el); break;
+    case 'sess-name': if (s) { s.name = el.value; Store.save('sessions', s); } break;
+    case 'pick-q': {
+      m.st.q = el.value; const pos = el.selectionStart; rerenderModal();
+      const ni = $('#modals .modal-wrap:last-child [data-f="pick-q"]'); ni.focus(); ni.setSelectionRange(pos, pos); break;
+    }
+    case 'exf': m.d[el.dataset.k] = el.value; break;
+    case 'rt-name': m.d.name = el.value; break;
+    case 'rt-notes': m.d.notes = el.value; break;
+    case 'rt-item': { const it = m.d.items[Number(el.dataset.i)], k = el.dataset.k; it[k] = (k === 'sets' || k === 'restSec') ? (num(el.value) == null ? null : Math.round(num(el.value))) : el.value; break; }
+    case 'blk-rest': { const b = s.blocks.find(b => b.exOrder === m.ord); b.restSec = num(el.value) == null ? null : Math.round(num(el.value)); Store.save('sessions', s); break; }
+    case 'blk-note': { const b = s.blocks.find(b => b.exOrder === m.ord); b.note = el.value; Store.save('sessions', s); break; }
+    case 'set-rest': { const n = num(el.value); if (n != null && n >= 0) setSettings({ restSec: Math.round(n) }); break; }
+    case 'set-url': setSettings({ syncUrl: el.value.trim() }); break;
+    case 'set-token': setSettings({ token: el.value.trim() }); break;
+  }
+});
+document.addEventListener('change', e => {
+  const el = e.target, f = el.dataset.f;
+  if (f === 'set-sound') setSettings({ sound: el.checked });
+  else if (f === 'set-vib') setSettings({ vibrate: el.checked });
+  else if (f === 'prog-ex') { UI.progressEx = el.value; render(); }
+  else if (f === 'exf') topModal().d[el.dataset.k] = el.value;
+  else if (el.id === 'import-file' && el.files[0]) { importJSON(el.files[0]); el.value = ''; }
+});
+/* Enter en un input de serie salta al siguiente */
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.target.dataset.f !== 'set') return;
+  e.preventDefault(); const all = [...document.querySelectorAll('input[data-f="set"]')]; const i = all.indexOf(e.target);
+  if (all[i + 1]) all[i + 1].focus(); else e.target.blur();
+});
+document.addEventListener('focusin', e => { if (e.target.dataset && e.target.dataset.f === 'set') setTimeout(() => e.target.select(), 0); });
+window.addEventListener('online', () => Sync.schedule(1000));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { Rest.resume(); Sync.schedule(1500); } });
+
+/* ---------------- arranque ---------------- */
+(async function boot() {
+  await Store.open();
+  seedIfEmpty();
+  if (activeSession()) UI.tab = 'train';
+  render();
+  Rest.resume();
+  Sync.schedule(1500);
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').then(reg => {
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing; nw && nw.addEventListener('statechange', () => { if (nw.state === 'installed' && navigator.serviceWorker.controller) toast('Hay una versión nueva: cerrá y abrí la app', 4000); });
+      });
+    }).catch(err => console.warn('SW no registrado', err));
+  }
+})();
+</script>
+</body>
+</html>
