@@ -1,7 +1,7 @@
 {
-  "name": "Fierro — Registro de entrenamientos",
-  "short_name": "Fierro",
-  "description": "Rutinas, series, descansos y progreso. Funciona sin conexión y se sincroniza con Google Sheets.",
+  "name": "Pulso — Gym y timer",
+  "short_name": "Pulso",
+  "description": "Rutinas de gym, timer de intervalos para funcional y progreso. Funciona sin conexión y se sincroniza con Google Sheets.",
   "lang": "es-AR",
   "start_url": "./",
   "scope": "./",

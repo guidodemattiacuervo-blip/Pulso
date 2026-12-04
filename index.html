@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#0e1013">
-<meta name="description" content="Fierro: registro de entrenamientos de gimnasio, offline y sincronizado con Google Sheets">
+<meta name="description" content="Pulso: gym y timer de intervalos. Funciona offline y se sincroniza con Google Sheets">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Fierro">
+<meta name="apple-mobile-web-app-title" content="Pulso">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Fierro</title>
+<title>Pulso</title>
 <style>
 :root{
   --bg:#0e1013;--bg2:#161a1f;--bg3:#1f242b;--line:#2a3038;--tx:#eef1f4;--tx2:#9aa4b0;--tx3:#6b7480;
@@ -104,7 +104,7 @@ body.resting #app{padding-bottom:calc(170px + var(--safe-b))}
 #restbar .t{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;min-width:70px}
 
 /* modal */
-.modal-wrap{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;animation:fade .15s}
+.modal-wrap{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;animation:fade .15s}
 .modal{background:var(--bg);width:100%;max-width:640px;max-height:94dvh;border-radius:18px 18px 0 0;border:1px solid var(--line);display:flex;flex-direction:column;animation:up .2s ease-out}
 .modal.full{height:94dvh}
 .modal-h{display:flex;align-items:center;gap:8px;padding:12px 12px 10px;border-bottom:1px solid var(--line)}
@@ -124,6 +124,40 @@ body.resting #app{padding-bottom:calc(170px + var(--safe-b))}
 .hbar .b{height:10px;border-radius:5px;background:var(--ac)}
 .hbar .t{background:var(--bg3);border-radius:5px}
 .pr{color:var(--warn);font-weight:700}
+/* timer */
+.timer-card{display:flex;gap:12px;align-items:flex-start}
+.tdot{width:12px;height:12px;border-radius:50%;margin-top:5px;flex:none}
+.color-dot{width:32px;height:32px;border-radius:50%;border:3px solid transparent}
+.color-dot.on{border-color:var(--tx)}
+.tm-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.runner{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;color:#0e1013;padding:calc(10px + var(--safe-t)) 18px calc(18px + var(--safe-b));transition:background .25s;user-select:none;-webkit-user-select:none}
+.runner .icon-btn{color:#0e1013;background:rgba(0,0,0,.1)}
+.run-top{display:flex;align-items:center;gap:8px}
+.run-title{flex:1;text-align:center;font-weight:700;font-size:15px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.run-mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:0}
+.run-info{display:contents}
+.run-phase{order:1;font-size:15px;font-weight:800;letter-spacing:3px;opacity:.7}
+.run-ex{order:2;font-size:clamp(26px,8vw,54px);font-weight:800;line-height:1.1;margin:6px 0;max-width:100%;overflow-wrap:anywhere}
+.run-ex.dim{opacity:.55}
+.run-clock{order:3;font-size:min(33vw,30vh);font-weight:800;font-variant-numeric:tabular-nums;line-height:1;letter-spacing:-3px}
+.run-next{order:4;font-size:17px;font-weight:650;opacity:.7;margin-top:10px;min-height:24px}
+.run-bar{height:8px;background:rgba(0,0,0,.15);border-radius:4px;overflow:hidden;margin:12px 0}
+.run-bar>div{height:100%;background:rgba(0,0,0,.55)}
+.run-counters{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-bottom:14px}
+.run-counters b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+.run-counters span{font-size:11px;font-weight:800;opacity:.6;text-transform:uppercase;letter-spacing:1px}
+.run-ctrl{display:flex;justify-content:center;align-items:center;gap:26px}
+.run-ctrl button{width:62px;height:62px;border-radius:50%;background:rgba(0,0,0,.12);display:flex;align-items:center;justify-content:center;color:#0e1013}
+.run-ctrl button.big{width:84px;height:84px;background:#0e1013;color:#fff}
+.run-ctrl svg{width:30px;height:30px}
+.runner.paused .run-clock{opacity:.4}
+@media (orientation:landscape) and (max-height:540px){
+  .run-mid{flex-direction:row;gap:28px;justify-content:space-around}
+  .run-info{display:flex;flex-direction:column;align-items:flex-start;text-align:left;max-width:45%}
+  .run-clock{font-size:min(28vw,56vh)}
+  .run-bar{margin:6px 0}.run-counters{margin-bottom:6px}.run-counters b{font-size:20px}
+  .run-ctrl button{width:50px;height:50px}.run-ctrl button.big{width:62px;height:62px}
+}
 </style>
 </head>
 <body>
@@ -142,11 +176,13 @@ body.resting #app{padding-bottom:calc(170px + var(--safe-b))}
 <script>
 'use strict';
 /* =====================================================================
-   Fierro — registro de entrenamientos
+   Pulso — gym + timer de intervalos
+   (los identificadores internos siguen siendo "fierro": base IndexedDB,
+   formato de backup y caché. No cambiarlos o se pierden los datos guardados.)
    Arquitectura: offline-first. IndexedDB es la fuente de verdad local;
    Google Sheets (vía Apps Script) es respaldo y sincronización.
    ===================================================================== */
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.2.1';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -178,6 +214,11 @@ const ICONS = {
   trash: '<path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/>', play: '<path d="M7 5l12 7-12 7z"/>',
   sync: '<path d="M21 12a9 9 0 0 1-15.5 6.2M3 12A9 9 0 0 1 18.5 5.8M21 4v5h-5M3 20v-5h5"/>', search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+  import: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  pause: '<path d="M8 5v14M16 5v14"/>', prev: '<path d="M18 6l-8 6 8 6zM6 6v12"/>', next: '<path d="M6 6l8 6-8 6zM18 6v12"/>',
+  vol: '<path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>', mute: '<path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/>',
+  share: '<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/>',
+  timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
   trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',
 };
 const icon = (n, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24">${ICONS[n] || ''}</svg>`;
@@ -211,15 +252,15 @@ const slug = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().repla
    Almacenamiento: todo se carga en memoria al iniciar y se escribe
    a IndexedDB en cada cambio (write-through).
    ===================================================================== */
-const TABLES = ['exercises', 'routines', 'sessions', 'sets'];
+const TABLES = ['exercises', 'routines', 'sessions', 'sets', 'timers'];
 const Store = {
   db: null, volatile: false, meta: {},
   mem: Object.fromEntries(TABLES.map(t => [t, new Map()])),
   async open() {
     try {
       this.db = await new Promise((res, rej) => {
-        const r = indexedDB.open('fierro', 1);
-        r.onupgradeneeded = () => { const d = r.result; TABLES.forEach(t => d.createObjectStore(t, { keyPath: 'id' })); d.createObjectStore('meta'); };
+        const r = indexedDB.open('fierro', 2);
+        r.onupgradeneeded = () => { const d = r.result; TABLES.forEach(t => { if (!d.objectStoreNames.contains(t)) d.createObjectStore(t, { keyPath: 'id' }); }); if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta'); };
         r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('blocked'));
       });
       for (const t of TABLES) (await this._req(t, 'readonly', s => s.getAll())).forEach(x => this.mem[t].set(x.id, x));
@@ -262,7 +303,7 @@ const Idx = {
   },
 };
 
-const settings = () => Object.assign({ restSec: 90, sound: true, vibrate: true, syncUrl: '', token: '' }, Store.meta.settings || {});
+const settings = () => Object.assign({ restSec: 90, sound: true, vibrate: true, timerSound: true, timerVoice: true, syncUrl: '', token: '' }, Store.meta.settings || {});
 const setSettings = patch => Store.setMeta({ settings: Object.assign(settings(), patch) });
 
 function seedIfEmpty() {
@@ -350,9 +391,9 @@ const UI = { tab: 'train', modals: [], progressEx: null, histLimit: 30 };
 
 function render() {
   const active = activeSession();
-  $('#nav').innerHTML = [['train', 'Entrenar', 'train'], ['routines', 'Rutinas', 'list'], ['history', 'Historial', 'clock'], ['progress', 'Progreso', 'chart'], ['settings', 'Ajustes', 'gear']]
+  $('#nav').innerHTML = [['train', 'Gym', 'train'], ['timer', 'Timer', 'timer'], ['history', 'Historial', 'clock'], ['progress', 'Progreso', 'chart'], ['settings', 'Ajustes', 'gear']]
     .map(([k, l, i]) => `<button class="${UI.tab === k ? 'on' : ''}" data-a="tab" data-v="${k}">${icon(i)}<span>${l}${k === 'train' && active && UI.tab !== 'train' ? ' •' : ''}</span></button>`).join('');
-  const view = { train: viewTrain, routines: viewRoutines, history: viewHistory, progress: viewProgress, settings: viewSettings }[UI.tab];
+  const view = { train: viewTrain, timer: viewTimer, history: viewHistory, progress: viewProgress, settings: viewSettings }[UI.tab];
   $('#view').innerHTML = view();
   renderModals();
   tickElapsed();
@@ -389,15 +430,17 @@ function viewTrain() {
   const routines = Store.all('routines').sort((a, b) => (b.lastUsed || 0) - (a.lastUsed || 0) || a.name.localeCompare(b.name));
   const wk = weekStart(now());
   const thisWeek = Idx.doneSessions().filter(x => x.startedAt >= wk).length;
-  return `<header class="top"><h1>Entrenar</h1><span class="badge ac">${thisWeek} esta semana</span></header>
+  return `<header class="top"><h1>Gym</h1><span class="badge ac">${thisWeek} esta semana</span></header>
     <button class="btn pri block" data-a="start-empty">${icon('plus')} Entreno vacío</button>
-    <h2 style="margin-top:22px">Empezar una rutina</h2>
+    <div class="row between" style="margin:22px 0 10px"><h2 style="margin:0">Rutinas</h2><button class="btn sm" data-a="routine-new">${icon('plus')} Nueva</button></div>
     ${routines.length ? routines.map(r => `
       <div class="card tap" data-a="start-routine" data-v="${r.id}">
-        <div class="row between"><h3>${esc(r.name)}</h3>${icon('play')}</div>
+        <div class="row between"><h3 class="grow">${esc(r.name)}</h3><button class="icon-btn" data-a="routine-edit" data-v="${r.id}" aria-label="Editar">${icon('edit')}</button>${icon('play')}</div>
         <div class="small muted" style="margin-top:4px">${esc((r.items || []).map(it => exName(it.exerciseId)).join(' · ')) || 'Sin ejercicios'}</div>
         ${r.lastUsed ? `<div class="tiny muted" style="margin-top:6px">Última vez: ${fmtDate(r.lastUsed)}</div>` : ''}
-      </div>`).join('') : `<div class="card empty"><div class="big">📋</div>Todavía no tenés rutinas.<br><button class="btn ghost" data-a="tab" data-v="routines">Crear la primera</button></div>`}`;
+      </div>`).join('') : `<div class="card empty"><div class="big">📋</div>Todavía no tenés rutinas.<br><button class="btn ghost" data-a="routine-new">Crear la primera</button></div>`}
+    <div class="card"><h3>Ejercicios</h3><div class="small muted" style="margin:4px 0 10px">${Store.all('exercises').length} en el catálogo (${Store.all('exercises').filter(e => e.custom).length} propios)</div>
+      <button class="btn sm" data-a="ex-manage">Ver y editar catálogo</button></div>`;
 }
 
 function viewSession(s) {
@@ -579,16 +622,6 @@ function openExerciseForm(ex, onSaved) {
 }
 
 /* ---------------- Rutinas ---------------- */
-function viewRoutines() {
-  const rs = Store.all('routines').sort((a, b) => a.name.localeCompare(b.name, 'es'));
-  return `<header class="top"><h1>Rutinas</h1><button class="btn pri sm" data-a="routine-new">${icon('plus')} Nueva</button></header>
-    ${rs.length ? rs.map(r => `<div class="card tap" data-a="routine-edit" data-v="${r.id}">
-      <div class="row between"><h3>${esc(r.name)}</h3><span class="badge">${(r.items || []).length} ej.</span></div>
-      <div class="small muted" style="margin-top:4px">${esc((r.items || []).map(it => `${it.sets || 3}× ${exName(it.exerciseId)}`).join(' · '))}</div></div>`).join('')
-      : `<div class="card empty"><div class="big">🏋️</div>Armá tu primera rutina: elegís ejercicios, series, reps objetivo y descanso.</div>`}
-    <div class="card"><h3>Ejercicios</h3><div class="small muted" style="margin:4px 0 10px">${Store.all('exercises').length} en el catálogo (${Store.all('exercises').filter(e => e.custom).length} propios)</div>
-      <button class="btn sm" data-a="ex-manage">Ver y editar catálogo</button></div>`;
-}
 function openRoutineEditor(r) {
   const d = r ? JSON.parse(JSON.stringify(r)) : { id: uid(), name: '', notes: '', items: [] };
   const m = {
@@ -625,7 +658,12 @@ function viewHistory() {
     ${list.length ? list.map(s => {
       const d = new Date(s.startedAt), mk = `${MESES[d.getMonth()]} ${d.getFullYear()}`;
       const head = mk !== lastMonth ? `<div class="small muted" style="margin:16px 2px 8px;text-transform:capitalize">${mk}</div>` : '';
-      lastMonth = mk; const st = sessionStats(s.id);
+      lastMonth = mk;
+      if (s.kind === 'timer') { const mt = s.meta || {}; return head + `<div class="card tap timer-card" data-a="session-open" data-v="${s.id}"><span class="tdot" style="background:${esc(mt.color || TIMER_COLORS[0])}"></span><div class="grow">
+        <div class="row between"><h3>${esc(s.name)}</h3><span class="small muted">${fmtDate(s.startedAt)}</span></div>
+        <div class="row small muted" style="gap:14px;margin:6px 0">${icon('timer')} ${fmtDur(s.endedAt - s.startedAt)}<span>${mt.roundsDone ?? 0}/${mt.rounds ?? 0} series</span><span>${fmtClock(mt.workDoneSec || 0)} de trabajo</span></div>
+        <div class="small" style="color:var(--tx2)">${esc((mt.exercises || []).filter(Boolean).slice(0, 5).join(' · '))}</div></div></div>`; }
+      const st = sessionStats(s.id);
       const exs = (s.blocks || []).map(b => `${Idx.setsOf(s.id).filter(x => x.exOrder === b.exOrder && x.done).length}× ${exName(b.exerciseId)}`);
       return head + `<div class="card tap" data-a="session-open" data-v="${s.id}">
         <div class="row between"><h3>${esc(s.name)}</h3><span class="small muted">${fmtDate(s.startedAt)}</span></div>
@@ -639,6 +677,13 @@ function openSessionDetail(id) {
   openModal({
     sid: id,
     render: () => {
+      if (s.kind === 'timer') { const mt = s.meta || {}; return `<div class="modal"><div class="modal-h"><button class="icon-btn" data-a="close-modal">${icon('x')}</button><h2>${esc(s.name)}</h2></div>
+        <div class="modal-b"><div class="small muted">${fmtDateLong(s.startedAt)} · ${mt.complete ? 'completo' : 'cortado antes'}</div>
+        <div class="stats" style="margin:12px 0"><div class="stat"><b>${fmtClock((s.endedAt - s.startedAt) / 1000)}</b><span>Duración</span></div><div class="stat"><b>${fmtClock(mt.workDoneSec || 0)}</b><span>Trabajo</span></div><div class="stat"><b>${mt.roundsDone ?? 0}/${mt.rounds ?? 0}</b><span>Series</span></div></div>
+        <div class="small muted" style="margin-bottom:8px">${esc(timerSummary(normTimer({ workSec: mt.workSec, restSec: mt.restSec, rounds: mt.rounds, roundRestSec: mt.roundRestSec, exercises: (mt.exercises || []).map(name => ({ name })) })))}</div>
+        ${(mt.exercises || []).map((n, i) => `<div class="list-item"><span class="badge">${i + 1}</span><span class="grow">${esc(n || `Ejercicio ${i + 1}`)}</span></div>`).join('')}
+        <div class="row" style="margin-top:12px">${mt.timerId && Store.get('timers', mt.timerId) ? `<button class="btn grow" data-a="timer-start" data-v="${mt.timerId}">${icon('play')} Repetir</button>` : ''}<button class="btn bad" data-a="session-del" data-v="${s.id}">${icon('trash')}</button></div>
+        </div></div>`; }
       const st = sessionStats(s.id), sets = Idx.setsOf(s.id);
       return `<div class="modal full"><div class="modal-h"><button class="icon-btn" data-a="close-modal">${icon('x')}</button><h2>${esc(s.name)}</h2></div>
       <div class="modal-b"><div class="small muted">${fmtDateLong(s.startedAt)}</div>
@@ -733,7 +778,12 @@ function viewSettings() {
       <div><label class="f">Descanso por defecto (segundos)</label><input inputmode="numeric" data-f="set-rest" value="${s.restSec}"></div>
       <label class="row"><input type="checkbox" data-f="set-sound" ${s.sound ? 'checked' : ''} style="width:auto"> Sonido al terminar el descanso</label>
       <label class="row"><input type="checkbox" data-f="set-vib" ${s.vibrate ? 'checked' : ''} style="width:auto"> Vibración</label></div>
+    <div class="card stack"><h2>Timer</h2>
+      <label class="row"><input type="checkbox" data-f="set-tsound" ${s.timerSound ? 'checked' : ''} style="width:auto"> Pitidos (3-2-1 y cambio de tramo)</label>
+      <label class="row"><input type="checkbox" data-f="set-tvoice" ${s.timerVoice ? 'checked' : ''} style="width:auto"> Voz que anuncia cada ejercicio</label>
+      <div class="tiny muted">Mientras corre el timer la pantalla no se apaga. Si bloqueás el celu, el sonido puede cortarse.</div></div>
     <div class="card stack"><h2>Sincronización con Google Sheets</h2>
+      ${m.serverVersion && m.serverVersion < 2 ? `<div class="small" style="color:var(--warn)">Tu Code.gs es de la versión anterior: actualizalo para que se sincronicen los timers.</div>` : ''}
       <div><label class="f">URL de la Web App (Apps Script)</label><input data-f="set-url" value="${esc(s.syncUrl)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></div>
       <div><label class="f">Token</label><input data-f="set-token" value="${esc(s.token)}" placeholder="El que te muestra setup() en Apps Script" autocomplete="off"></div>
       <div class="row between"><div class="small muted" id="sync-status">${esc(Sync.statusText())}${pend ? ` · ${pend} cambio(s) pendientes` : ''}</div>
@@ -743,7 +793,7 @@ function viewSettings() {
       <button class="btn block" data-a="export-json">Descargar backup completo (JSON)</button>
       <button class="btn block" data-a="import-json">Restaurar backup (JSON)</button>
       <input type="file" id="import-file" accept="application/json,.json" style="display:none"></div>
-    <div class="tiny muted" style="text-align:center;margin-top:18px">Fierro v${APP_VERSION} · ${Store.all('sessions').length} entrenos · ${Store.all('sets').length} series</div>`;
+    <div class="tiny muted" style="text-align:center;margin-top:18px">Pulso v${APP_VERSION} · ${Store.all('sessions').length} entrenos · ${Store.all('sets').length} series</div>`;
 }
 
 /* =====================================================================
@@ -774,7 +824,8 @@ const Sync = {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
       if (!data.ok) throw new Error(data.error || 'Error del servidor');
-      for (const [t, id, v] of pushed) { const r = Store.mem[t].get(id); if (r && r.updatedAt === v) { delete r._dirty; Store.raw(t, r); } }
+      const known = data.written ? Object.keys(data.written) : TABLES; // un servidor viejo ignora tablas nuevas: quedan pendientes
+      for (const [t, id, v] of pushed) { if (!known.includes(t)) continue; const r = Store.mem[t].get(id); if (r && r.updatedAt === v) { delete r._dirty; Store.raw(t, r); } }
       let changed = 0;
       for (const t of TABLES) for (const rem of (data.pull && data.pull[t]) || []) {
         delete rem._srv;
@@ -782,7 +833,7 @@ const Sync = {
         if (loc && (loc._dirty ? loc.updatedAt >= rem.updatedAt : loc.updatedAt === rem.updatedAt)) continue;
         Store.raw(t, rem); changed++;
       }
-      Store.setMeta({ lastSync: data.serverTime, lastSyncOk: now() });
+      Store.setMeta({ lastSync: data.serverTime, lastSyncOk: now(), serverVersion: data.version || 1 });
       this.last = '';
       this.status(this.statusText() + (pushed.length || changed ? ` · ↑${pushed.length} ↓${changed}` : ''));
       if (changed && !$('#modals').children.length && !(UI.tab === 'train' && activeSession())) render();
@@ -794,6 +845,268 @@ const Sync = {
     } finally { this.busy = false; }
   },
 };
+
+/* =====================================================================
+   Módulo Timer: circuitos funcionales, Tabata, HIIT, EMOM
+   [preparación] → series × (ejercicio: trabajo → pausa) → macro pausa entre series
+   ===================================================================== */
+// Colores del tramo de TRABAJO. Amarillo, rojo y azul quedan reservados para preparación, pausa y macro pausa.
+const TIMER_COLORS = ['#9be15d', '#d7f23c', '#3ee0c5', '#b48cff', '#f2f2f2'];
+const PHASE_BG = { prepare: '#ffd23f', rest: '#ff6b6b', macro: '#4fb3ff' };
+const PHASE_LABEL = { prepare: 'PREPARATE', work: 'TRABAJO', rest: 'PAUSA', macro: 'MACRO PAUSA' };
+const TIMER_PRESETS = [
+  { name: 'Circuito funcional', color: '#9be15d', config: { prepareSec: 10, workSec: 40, restSec: 20, rounds: 3, roundRestSec: 90, exercises: ['Sentadillas', 'Flexiones', 'Mountain climbers', 'Estocadas alternadas', 'Burpees'].map(name => ({ name })) } },
+  { name: 'Tabata', color: '#d7f23c', config: { prepareSec: 10, workSec: 20, restSec: 10, rounds: 8, roundRestSec: 0, exercises: [{ name: 'Tabata' }] } },
+  { name: 'HIIT 30/30', color: '#3ee0c5', config: { prepareSec: 10, workSec: 30, restSec: 30, rounds: 10, roundRestSec: 0, exercises: [{ name: 'Intervalo' }] } },
+  { name: 'EMOM 10 min', color: '#b48cff', config: { prepareSec: 10, workSec: 60, restSec: 0, rounds: 10, roundRestSec: 0, exercises: [{ name: 'Minuto' }] } },
+];
+/** Acepta "90", "90s" o "1:30" → segundos */
+const parseTime = v => { v = String(v ?? '').trim().replace(/s$/i, ''); if (!v) return null; const m = v.match(/^(\d+):(\d{1,2})$/); if (m) return +m[1] * 60 + +m[2]; const n = num(v); return n == null ? null : Math.max(0, Math.round(n)); };
+const showTime = s => s == null ? '' : s >= 60 ? fmtClock(s) : String(s);
+
+function normTimer(c = {}) {
+  const cl = (v, lo, hi, d) => { if (v === null || v === undefined || v === '') return d; v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : d; };
+  const ex = (Array.isArray(c.exercises) ? c.exercises : []).slice(0, 60).map(e => ({
+    name: String((e && e.name) || '').slice(0, 60),
+    workSec: cl(e && e.workSec, 1, 3600, null), restSec: cl(e && e.restSec, 0, 3600, null),
+  }));
+  return { prepareSec: cl(c.prepareSec, 0, 600, 10), workSec: cl(c.workSec, 1, 3600, 40), restSec: cl(c.restSec, 0, 3600, 20),
+    rounds: cl(c.rounds, 1, 99, 3), roundRestSec: cl(c.roundRestSec, 0, 3600, 0), exercises: ex.length ? ex : [{ name: '', workSec: null, restSec: null }] };
+}
+
+/** Línea de tiempo plana: [{type, dur, label, round, ex, next}] */
+function buildTimeline(c) {
+  const ex = c.exercises, ph = [];
+  const W = e => e.workSec ?? c.workSec, R = e => e.restSec ?? c.restSec;
+  const name = (e, i) => e.name || (ex.length > 1 ? `Ejercicio ${i + 1}` : 'Trabajo');
+  if (c.prepareSec > 0) ph.push({ type: 'prepare', dur: c.prepareSec, label: 'Preparate', round: 1, ex: 0 });
+  for (let r = 1; r <= c.rounds; r++) ex.forEach((e, i) => {
+    ph.push({ type: 'work', dur: W(e), label: name(e, i), round: r, ex: i });
+    const lastEx = i === ex.length - 1;
+    if (lastEx && r === c.rounds) return;                       // no hay pausa al final
+    if (lastEx && c.roundRestSec > 0) ph.push({ type: 'macro', dur: c.roundRestSec, label: 'Macro pausa', round: r, ex: i });
+    else if (R(e) > 0) ph.push({ type: 'rest', dur: R(e), label: 'Pausa', round: r, ex: i });
+  });
+  const out = ph.filter(p => p.dur > 0);
+  let next = null;
+  for (let k = out.length - 1; k >= 0; k--) { out[k].next = next; if (out[k].type === 'work') next = out[k].label; }
+  return out;
+}
+const timelineTotal = c => buildTimeline(c).reduce((a, p) => a + p.dur, 0);
+const timerSummary = c => `${c.exercises.length} ej · ${showTime(c.workSec)}${c.workSec < 60 ? 's' : ''} trabajo${c.restSec ? ` / ${showTime(c.restSec)}${c.restSec < 60 ? 's' : ''} pausa` : ''} · ${c.rounds} serie${c.rounds > 1 ? 's' : ''}${c.roundRestSec ? ` · macro ${showTime(c.roundRestSec)}${c.roundRestSec < 60 ? 's' : ''}` : ''}`;
+
+function viewTimer() {
+  const ts = Store.all('timers').sort((a, b) => (b.lastUsed || 0) - (a.lastUsed || 0) || a.name.localeCompare(b.name, 'es'));
+  return `<header class="top"><h1>Timer</h1><button class="btn pri sm" data-a="timer-new">${icon('plus')} Nuevo</button></header>
+    ${ts.length ? ts.map(t => timerCard(t, `data-a="timer-start" data-v="${t.id}"`, `<button class="icon-btn" data-a="timer-edit" data-v="${t.id}" aria-label="Editar">${icon('edit')}</button>`)).join('')
+      : `<div class="card empty"><div class="big">⏱️</div>Armá tu circuito: ejercicios, trabajo, pausa, series y macro pausa.<br>O arrancá con una plantilla.</div>`}
+    <h2 style="margin-top:22px">Plantillas</h2>
+    ${TIMER_PRESETS.map((p, i) => timerCard(p, `data-a="timer-preset" data-v="${i}"`, `<button class="icon-btn" data-a="timer-preset-copy" data-v="${i}" aria-label="Personalizar">${icon('edit')}</button>`)).join('')}
+    <button class="btn block" data-a="timer-import-open">${icon('import')} Importar un timer desde un link</button>`;
+}
+function timerCard(t, attrs, extra) {
+  const c = normTimer(t.config);
+  return `<div class="card tap timer-card" ${attrs}><span class="tdot" style="background:${esc(t.color || TIMER_COLORS[0])}"></span>
+    <div class="grow"><div class="row between"><h3 class="grow">${esc(t.name)}</h3><span class="badge">${fmtClock(timelineTotal(c))}</span>${extra}</div>
+    <div class="small muted" style="margin-top:3px">${esc(timerSummary(c))}</div>
+    ${c.exercises.length > 1 ? `<div class="tiny muted" style="margin-top:3px">${esc(c.exercises.map(e => e.name || '—').join(' · '))}</div>` : ''}</div></div>`;
+}
+
+function openTimerEditor(t, preset) {
+  const isNew = !t;
+  const d = t ? JSON.parse(JSON.stringify(t)) : { id: uid(), name: preset ? preset.name : '', color: preset ? preset.color : TIMER_COLORS[0], config: preset ? preset.config : { exercises: [{ name: '' }] } };
+  d.config = normTimer(d.config);
+  openModal({
+    d, isNew, kind: 'timer-editor',
+    render() {
+      const c = d.config;
+      return `<div class="modal full"><div class="modal-h"><button class="icon-btn" data-a="close-modal">${icon('x')}</button><h2>${isNew ? 'Nuevo timer' : 'Editar timer'}</h2>
+        <button class="btn sm pri" data-a="tm-save">Guardar</button></div>
+      <div class="modal-b">
+        <input data-f="tm" data-k="name" value="${esc(d.name)}" placeholder="Nombre (ej: Funcional martes)" style="font-size:18px;font-weight:600">
+        <div class="row" style="gap:10px;margin:12px 0 14px">${TIMER_COLORS.map(col => `<button class="color-dot ${col === d.color ? 'on' : ''}" style="background:${col}" data-a="tm-color" data-v="${col}" aria-label="Color"></button>`).join('')}</div>
+        <div class="tm-grid">
+          ${[['workSec', 'Trabajo'], ['restSec', 'Pausa entre ejercicios'], ['rounds', 'Series (vueltas)'], ['roundRestSec', 'Macro pausa entre series'], ['prepareSec', 'Preparación']]
+            .map(([k, l]) => `<div><label class="f">${l}</label><input inputmode="${k === 'rounds' ? 'numeric' : 'text'}" data-f="tm" data-k="${k}" value="${k === 'rounds' ? c.rounds : showTime(c[k])}"></div>`).join('')}
+          <div class="stat" style="display:flex;flex-direction:column;justify-content:center"><b id="tm-total">${fmtClock(timelineTotal(normTimer(c)))}</b><span>Duración total</span></div>
+        </div>
+        <div class="tiny muted" style="margin:6px 0 16px">Tiempos en segundos o mm:ss (ej: 90 o 1:30). Pausa o macro pausa en 0 = sin pausa.</div>
+        <h3 style="margin-bottom:8px">Ejercicios <span class="muted small">(${c.exercises.length})</span></h3>
+        ${c.exercises.map((e, i) => `<div class="card" style="padding:10px 10px 12px">
+          <div class="row" style="gap:6px"><span class="badge" style="min-width:26px;text-align:center">${i + 1}</span>
+            <input class="grow" data-f="tm-ex" data-i="${i}" data-k="name" value="${esc(e.name)}" placeholder="${c.exercises.length > 1 ? `Ejercicio ${i + 1}` : 'Nombre (opcional)'}">
+            <button class="icon-btn" data-a="tm-ex-up" data-v="${i}" ${i ? '' : 'disabled'}>${icon('up')}</button>
+            <button class="icon-btn" data-a="tm-ex-del" data-v="${i}" ${c.exercises.length > 1 ? '' : 'disabled'}>${icon('trash')}</button></div>
+          <div class="row" style="gap:8px;margin-top:8px">
+            <div class="grow"><label class="f tiny">Trabajo propio</label><input data-f="tm-ex" data-i="${i}" data-k="workSec" value="${showTime(e.workSec)}" placeholder="${showTime(c.workSec)}"></div>
+            <div class="grow"><label class="f tiny">Pausa propia</label><input data-f="tm-ex" data-i="${i}" data-k="restSec" value="${showTime(e.restSec)}" placeholder="${showTime(c.restSec)}"></div></div>
+        </div>`).join('')}
+        <button class="btn block" data-a="tm-ex-add">${icon('plus')} Agregar ejercicio</button>
+        ${isNew ? '' : `<div class="sep"></div><div class="row"><button class="btn grow" data-a="tm-share">${icon('share')} Compartir</button><button class="btn grow" data-a="tm-dup">${icon('copy')} Duplicar</button><button class="btn bad" data-a="tm-remove">${icon('trash')}</button></div>`}
+      </div></div>`;
+    },
+  });
+}
+
+/* ---------- Motor de ejecución ---------- */
+function tone(freq, dur = 0.15, vol = 0.35, at = 0) {
+  if (!audioCtx) return;
+  try {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t = audioCtx.currentTime + at;
+    o.type = 'square'; o.frequency.value = freq; o.connect(g); g.connect(audioCtx.destination);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.setValueAtTime(vol, t + dur - 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.start(t); o.stop(t + dur + 0.02);
+  } catch (e) {}
+}
+function say(text) {
+  try {
+    if (!text || !('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text), vs = speechSynthesis.getVoices();
+    u.voice = vs.find(v => v.lang === 'es-AR') || vs.find(v => /^es[-_](419|US|MX)/i.test(v.lang)) || vs.find(v => /^es/i.test(v.lang)) || null;
+    u.lang = u.voice ? u.voice.lang : 'es-AR'; u.rate = 1.05;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+async function keepAwake(on) {
+  try {
+    if (on && 'wakeLock' in navigator && !Run.wake) { Run.wake = await navigator.wakeLock.request('screen'); Run.wake.addEventListener('release', () => { Run.wake = null; }); }
+    else if (!on && Run.wake) { await Run.wake.release(); Run.wake = null; }
+  } catch (e) {}
+}
+
+const Run = {
+  t: null, ph: [], i: 0, end: 0, left: 0, running: false, timer: null, cfg: null, wake: null,
+  startedAt: 0, beeped: 99, workDone: 0, workCount: 0, nEx: 1,
+  get active() { return !!$('#runner'); },
+  start(timer) {
+    const cfg = normTimer(timer.config), ph = buildTimeline(cfg);
+    if (!ph.length) { toast('El timer no tiene tiempos cargados'); return; }
+    Object.assign(this, { timer, cfg, ph, i: 0, running: true, startedAt: now(), workDone: 0, workCount: 0, nEx: cfg.exercises.length });
+    if (timer.id && Store.get('timers', timer.id)) { timer.lastUsed = now(); Store.save('timers', timer); }
+    let el = $('#runner'); if (!el) { el = document.createElement('div'); el.id = 'runner'; el.className = 'runner'; document.body.appendChild(el); }
+    document.body.style.overflow = 'hidden';
+    keepAwake(true);
+    this.enter(0, true);
+    clearInterval(this.t); this.t = setInterval(() => this.tick(), 100);
+  },
+  remaining() { return this.running ? (this.end - now()) / 1000 : this.left; },
+  /** Contabiliza el tiempo de trabajo de la fase que se abandona */
+  leave() { const p = this.ph[this.i]; if (!p || p.type !== 'work') return; const rem = Math.max(0, this.remaining()); this.workDone += p.dur - rem; if (rem <= 0.05) this.workCount++; },
+  enter(i, fresh) {
+    if (!fresh) this.leave();
+    this.i = i; const p = this.ph[i];
+    this.end = now() + p.dur * 1000; this.left = p.dur; this.beeped = 99;
+    this.cue(p); this.paint(true);
+  },
+  cue(p) {
+    const st = settings();
+    if (st.timerSound) { if (p.type === 'work') tone(1046, 0.5, 0.4); else tone(523, 0.4, 0.35); }
+    if (st.vibrate && navigator.vibrate) navigator.vibrate(p.type === 'work' ? 300 : [120, 80, 120]);
+    if (st.timerVoice) say(p.type === 'work' ? p.label : p.type === 'prepare' ? `Preparate. Primero, ${p.next || ''}` : `${p.type === 'macro' ? 'Macro pausa' : 'Pausa'}${p.next ? '. Sigue ' + p.next : ''}`);
+  },
+  tick() {
+    if (!this.running) return;
+    let left = (this.end - now()) / 1000;
+    while (left <= 0) {                       // también recupera si el navegador congeló el intervalo
+      if (this.i >= this.ph.length - 1) { this.complete(); return; }
+      const over = -left; this.enter(this.i + 1); this.end -= over * 1000; left = (this.end - now()) / 1000;
+    }
+    const s = Math.ceil(left);
+    if (s <= 3 && s >= 1 && s < this.beeped && this.ph[this.i].dur >= 4) { this.beeped = s; if (settings().timerSound) tone(784, 0.12, 0.35); }
+    this.paint();
+  },
+  toggle() {
+    if (this.running) { this.left = Math.max(0, (this.end - now()) / 1000); this.running = false; try { speechSynthesis.cancel(); } catch (e) {} }
+    else { this.end = now() + this.left * 1000; this.running = true; }
+    this.paint(true);
+  },
+  next() { if (this.i >= this.ph.length - 1) { this.complete(); return; } this.enter(this.i + 1); if (!this.running) this.paint(true); },
+  prev() {
+    const p = this.ph[this.i], elapsed = p.dur - this.remaining();
+    if (elapsed > 2 || this.i === 0) { this.end = now() + p.dur * 1000; this.left = p.dur; this.beeped = 99; this.paint(true); return; }
+    this.i--; const q = this.ph[this.i]; this.end = now() + q.dur * 1000; this.left = q.dur; this.beeped = 99; this.cue(q); this.paint(true);
+  },
+  workSoFar() { const p = this.ph[this.i]; return this.workDone + (p && p.type === 'work' ? p.dur - Math.max(0, this.remaining()) : 0); },
+  complete() {
+    this.left = this.running ? Math.max(0, (this.end - now()) / 1000) : this.left; this.running = false;
+    const st = settings();
+    if (st.timerSound) { tone(1046, 0.2, 0.4); tone(1318, 0.2, 0.4, 0.22); tone(1568, 0.5, 0.4, 0.44); }
+    if (st.timerVoice) say('Terminado. ¡Buen trabajo!');
+    const s = this.close(true, true);
+    openModal({ render: () => `<div class="modal"><div class="modal-h"><h2>¡Terminado! 🔥</h2></div><div class="modal-b">
+      <h3>${esc(s.name)}</h3><div class="small muted">${fmtDateLong(s.startedAt)}</div>
+      <div class="stats" style="margin-top:12px"><div class="stat"><b>${fmtClock((s.endedAt - s.startedAt) / 1000)}</b><span>Duración</span></div>
+      <div class="stat"><b>${fmtClock(s.meta.workDoneSec)}</b><span>Trabajo</span></div><div class="stat"><b>${s.meta.roundsDone}/${s.meta.rounds}</b><span>Series</span></div></div>
+      </div><div class="modal-f"><button class="btn pri grow" data-a="close-modal">Listo</button></div></div>` });
+  },
+  /** Cierra la pantalla. Si save=true registra la sesión en el historial. */
+  close(complete, save) {
+    this.leave(); clearInterval(this.t); this.running = false; keepAwake(false);
+    $('#runner')?.remove(); document.body.style.overflow = '';
+    let s = null;
+    if (save) {
+      s = { id: uid(), kind: 'timer', name: this.timer.name, routineId: null, startedAt: this.startedAt, endedAt: now(), notes: '', blocks: [],
+        meta: { timerId: (this.timer.id && Store.get('timers', this.timer.id)) ? this.timer.id : null, color: this.timer.color, complete,
+          rounds: this.cfg.rounds, roundsDone: Math.min(this.cfg.rounds, Math.floor(this.workCount / this.nEx)), exercises: this.cfg.exercises.map(e => e.name || ''),
+          workSec: this.cfg.workSec, restSec: this.cfg.restSec, roundRestSec: this.cfg.roundRestSec, workDoneSec: Math.round(this.workDone) } };
+      Store.save('sessions', s);
+    }
+    render();
+    return s;
+  },
+  paint(full) {
+    const el = $('#runner'); if (!el) return;
+    const p = this.ph[this.i], c = this.cfg, left = Math.max(0, this.remaining());
+    const total = left + this.ph.slice(this.i + 1).reduce((a, q) => a + q.dur, 0);
+    if (full) {
+      const st = settings(), on = st.timerSound || st.timerVoice;
+      el.style.background = p.type === 'work' ? (this.timer.color || TIMER_COLORS[0]) : PHASE_BG[p.type];
+      el.classList.toggle('paused', !this.running);
+      const big = p.type === 'work' ? p.label : this.nEx > 1 || p.type === 'prepare' ? (p.next || '') : '';
+      const sub = p.type === 'work' ? (!p.next ? '¡Último!' : this.nEx > 1 ? `Siguiente: ${p.next}` : '') : p.type === 'prepare' ? 'Primer ejercicio' : (p.next ? 'Próximo ejercicio' : '');
+      el.innerHTML = `<div class="run-top"><button class="icon-btn" data-a="run-close" aria-label="Salir">${icon('x')}</button>
+          <div class="run-title">${esc(this.timer.name)}</div>
+          <button class="icon-btn" data-a="run-mute" aria-label="${on ? 'Silenciar' : 'Activar sonido'}">${icon(on ? 'vol' : 'mute')}</button></div>
+        <div class="run-mid"><div class="run-info"><div class="run-phase">${this.running ? PHASE_LABEL[p.type] : 'EN PAUSA'}</div>
+          <div class="run-ex ${p.type === 'work' ? '' : 'dim'}">${esc(big)}</div><div class="run-next">${esc(sub)}</div></div>
+          <div class="run-clock" id="run-clock"></div></div>
+        <div class="run-bar"><div id="run-prog"></div></div>
+        <div class="run-counters"><div><b>${p.round}/${c.rounds}</b><span>Serie</span></div><div><b id="run-total"></b><span>Restante</span></div><div><b>${p.ex + 1}/${this.nEx}</b><span>Ejercicio</span></div></div>
+        <div class="run-ctrl"><button data-a="run-prev" aria-label="Anterior">${icon('prev')}</button>
+          <button class="big" data-a="run-toggle" aria-label="${this.running ? 'Pausar' : 'Seguir'}">${icon(this.running ? 'pause' : 'play')}</button>
+          <button data-a="run-next" aria-label="Siguiente">${icon('next')}</button></div>`;
+    }
+    $('#run-clock').textContent = fmtClock(Math.ceil(left - 0.001));
+    $('#run-total').textContent = fmtClock(Math.ceil(total - 0.001));
+    $('#run-prog').style.width = (100 * (1 - left / p.dur)) + '%';
+  },
+};
+
+/* ---------- Compartir por link ---------- */
+const b64e = obj => { let bin = ''; new TextEncoder().encode(JSON.stringify(obj)).forEach(b => { bin += String.fromCharCode(b); }); return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const b64d = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s), ch => ch.charCodeAt(0)))); };
+function timerLink(t) {
+  const c = normTimer(t.config);
+  const cfg = { ...c, exercises: c.exercises.map(e => Object.fromEntries(Object.entries(e).filter(([, v]) => v != null && v !== ''))) };
+  return `${location.origin}${location.pathname}#timer=${b64e({ v: 1, n: t.name, c: t.color, cfg })}`;
+}
+async function shareTimer(t) {
+  const url = timerLink(t), text = `⏱ ${t.name}: ${timerSummary(normTimer(t.config))}`;
+  if (navigator.share) { try { await navigator.share({ title: t.name, text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(`${text}\n${url}`); toast('Link copiado: pegalo en WhatsApp'); }
+  catch (e) { openModal({ render: () => `<div class="modal"><div class="modal-h"><h2>Copiá este link</h2><button class="icon-btn" data-a="close-modal">${icon('x')}</button></div><div class="modal-b"><textarea rows="5" readonly>${esc(text + '\n' + url)}</textarea></div></div>` }); }
+}
+function parseTimerLink(str) {
+  const m = String(str || '').match(/timer=([A-Za-z0-9_-]+)/); if (!m) return null;
+  try { const p = b64d(m[1]); if (!p || p.v !== 1 || !p.cfg) return null; return { name: String(p.n || 'Timer compartido').slice(0, 60), color: TIMER_COLORS.includes(p.c) ? p.c : TIMER_COLORS[0], config: normTimer(p.cfg) }; }
+  catch (e) { return null; }
+}
+function openTimerImport(t) {
+  openModal({ t, render: () => `<div class="modal"><div class="modal-h"><h2>Te compartieron un timer</h2><button class="icon-btn" data-a="close-modal">${icon('x')}</button></div>
+    <div class="modal-b">${timerCard(t, '', '')}</div>
+    <div class="modal-f"><button class="btn grow" data-a="imp-start">Usar ahora</button><button class="btn pri grow" data-a="imp-save">Guardar</button></div></div>` });
+}
 
 /* ---------------- Export / import ---------------- */
 function download(name, content, type) {
@@ -812,17 +1125,17 @@ function exportCSV() {
     }
   }
   const csv = '﻿' + rows.map(r => r.map(v => { v = String(v); return /[;"\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }).join(';')).join('\r\n');
-  download(`fierro-series-${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv;charset=utf-8');
+  download(`pulso-series-${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv;charset=utf-8');
 }
 function exportJSON() {
   const data = { app: 'fierro', version: APP_VERSION, exportedAt: new Date().toISOString(), settings: { restSec: settings().restSec } };
   TABLES.forEach(t => data[t] = [...Store.mem[t].values()].map(({ _dirty, ...r }) => r));
-  download(`fierro-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data), 'application/json');
+  download(`pulso-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data), 'application/json');
 }
 async function importJSON(file) {
   try {
     const data = JSON.parse(await file.text());
-    if (data.app !== 'fierro') throw new Error('No es un backup de Fierro');
+    if (data.app !== 'fierro') throw new Error('No es un backup de Pulso');
     const n = TABLES.reduce((a, t) => a + (data[t] || []).length, 0);
     if (!(await ask('Restaurar backup', `Se van a combinar ${n} registros con tus datos actuales (gana la versión más nueva de cada uno).`, 'Restaurar'))) return;
     let c = 0;
@@ -845,6 +1158,46 @@ document.addEventListener('click', async e => {
   const s = activeSession();
   switch (a) {
     case 'tab': UI.tab = v; render(); window.scrollTo(0, 0); break;
+
+    case 'timer-new': openTimerEditor(null); break;
+    case 'timer-edit': openTimerEditor(Store.get('timers', v)); break;
+    case 'timer-start': { const t = Store.get('timers', v); if (!t) return; while (UI.modals.length) closeModal(); Run.start(t); break; }
+    case 'timer-preset': Run.start(JSON.parse(JSON.stringify(TIMER_PRESETS[Number(v)]))); break;
+    case 'timer-preset-copy': openTimerEditor(null, JSON.parse(JSON.stringify(TIMER_PRESETS[Number(v)]))); break;
+    case 'timer-import-open': openModal({ link: '', render: () => `<div class="modal"><div class="modal-h"><h2>Importar timer</h2><button class="icon-btn" data-a="close-modal">${icon('x')}</button></div>
+      <div class="modal-b"><textarea data-f="imp-link" rows="4" placeholder="Pegá acá el mensaje o el link que te pasaron"></textarea></div>
+      <div class="modal-f"><button class="btn pri grow" data-a="imp-parse">Importar</button></div></div>` }); break;
+    case 'imp-parse': { const t = parseTimerLink(m.link); if (!t) { toast('No encontré un timer en ese texto'); return; } closeModal(); openTimerImport(t); break; }
+    case 'imp-save': { const t = { id: uid(), ...m.t }; Store.save('timers', t); closeModal(); UI.tab = 'timer'; render(); toast('Timer guardado'); break; }
+    case 'imp-start': { const t = m.t; closeModal(); Run.start({ ...t }); break; }
+    case 'tm-color': m.d.color = v; rerenderModal(); break;
+    case 'tm-ex-add': m.d.config.exercises.push({ name: '', workSec: null, restSec: null }); rerenderModal();
+      setTimeout(() => { const ins = document.querySelectorAll('#modals .modal-wrap:last-child [data-f="tm-ex"][data-k="name"]'); ins[ins.length - 1]?.focus(); }, 30); break;
+    case 'tm-ex-up': { const e = m.d.config.exercises, i = Number(v); [e[i - 1], e[i]] = [e[i], e[i - 1]]; rerenderModal(); break; }
+    case 'tm-ex-del': m.d.config.exercises.splice(Number(v), 1); rerenderModal(); break;
+    case 'tm-save': {
+      const d = m.d; d.name = (d.name || '').trim(); if (!d.name) { toast('Poné un nombre al timer'); return; }
+      d.config = normTimer(d.config); const prev = Store.mem.timers.get(d.id);
+      Store.save('timers', Object.assign(prev || {}, d)); closeModal(); render(); toast('Timer guardado'); break;
+    }
+    case 'tm-share': shareTimer({ ...m.d, config: normTimer(m.d.config) }); break;
+    case 'tm-dup': { const c = JSON.parse(JSON.stringify(m.d)); c.id = uid(); c.name += ' (copia)'; delete c.lastUsed; delete c.updatedAt; c.config = normTimer(c.config); Store.save('timers', c); closeModal(); render(); toast('Timer duplicado'); break; }
+    case 'tm-remove': if (await ask('Eliminar timer', 'El historial de lo que hiciste no se toca.', 'Eliminar', true)) { Store.remove('timers', m.d.id); closeModal(); render(); } break;
+
+    case 'run-toggle': Run.toggle(); break;
+    case 'run-next': Run.next(); break;
+    case 'run-prev': Run.prev(); break;
+    case 'run-mute': { const st = settings(), on = !(st.timerSound || st.timerVoice); setSettings({ timerSound: on, timerVoice: on }); if (!on) { try { speechSynthesis.cancel(); } catch (e) {} } Run.paint(true); break; }
+    case 'run-close': {
+      if (Run.running) Run.toggle();
+      const w = Run.workSoFar();
+      openModal({ render: () => `<div class="modal"><div class="modal-h"><h2>¿Salir del timer?</h2></div>
+        <div class="modal-b"><p class="muted" style="margin:0">Llevás ${fmtClock(w)} de trabajo.</p></div>
+        <div class="modal-f" style="flex-wrap:wrap"><button class="btn grow" data-a="run-exit" data-v="resume">Seguir</button><button class="btn bad grow" data-a="run-exit" data-v="discard">Salir</button>
+        ${w >= 20 ? `<button class="btn pri grow" data-a="run-exit" data-v="save">Guardar y salir</button>` : ''}</div></div>` });
+      break;
+    }
+    case 'run-exit': closeModal(); if (v === 'resume') Run.toggle(); else { const s2 = Run.close(false, v === 'save'); if (s2) toast('Guardado en el historial'); } break;
     case 'close-modal': closeModal(); break;
     case 'ask-yes': closeModal(); m.resolve(true); break;
     case 'ask-no': closeModal(); m.resolve(false); break;
@@ -991,6 +1344,21 @@ document.addEventListener('input', e => {
     case 'blk-note': { const b = s.blocks.find(b => b.exOrder === m.ord); b.note = el.value; Store.save('sessions', s); break; }
     case 'set-rest': { const n = num(el.value); if (n != null && n >= 0) setSettings({ restSec: Math.round(n) }); break; }
     case 'set-url': setSettings({ syncUrl: el.value.trim() }); break;
+    case 'imp-link': m.link = el.value; break;
+    case 'tm': {
+      const k = el.dataset.k, c = m.d.config;
+      if (k === 'name') m.d.name = el.value;
+      else if (k === 'rounds') c.rounds = num(el.value) == null ? 1 : Math.round(num(el.value));
+      else c[k] = parseTime(el.value) ?? (k === 'workSec' ? null : 0);
+      const tt = $('#tm-total'); if (tt) tt.textContent = fmtClock(timelineTotal(normTimer(c)));
+      break;
+    }
+    case 'tm-ex': {
+      const e = m.d.config.exercises[Number(el.dataset.i)], k = el.dataset.k;
+      if (k === 'name') e.name = el.value; else e[k] = parseTime(el.value);
+      const tt = $('#tm-total'); if (tt) tt.textContent = fmtClock(timelineTotal(normTimer(m.d.config)));
+      break;
+    }
     case 'set-token': setSettings({ token: el.value.trim() }); break;
   }
 });
@@ -998,6 +1366,8 @@ document.addEventListener('change', e => {
   const el = e.target, f = el.dataset.f;
   if (f === 'set-sound') setSettings({ sound: el.checked });
   else if (f === 'set-vib') setSettings({ vibrate: el.checked });
+  else if (f === 'set-tsound') setSettings({ timerSound: el.checked });
+  else if (f === 'set-tvoice') setSettings({ timerVoice: el.checked });
   else if (f === 'prog-ex') { UI.progressEx = el.value; render(); }
   else if (f === 'exf') topModal().d[el.dataset.k] = el.value;
   else if (el.id === 'import-file' && el.files[0]) { importJSON(el.files[0]); el.value = ''; }
@@ -1010,7 +1380,7 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('focusin', e => { if (e.target.dataset && e.target.dataset.f === 'set') setTimeout(() => e.target.select(), 0); });
 window.addEventListener('online', () => Sync.schedule(1000));
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { Rest.resume(); Sync.schedule(1500); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { Rest.resume(); Sync.schedule(1500); if (Run.active) { keepAwake(true); Run.tick(); } } });
 
 /* ---------------- arranque ---------------- */
 (async function boot() {
@@ -1018,6 +1388,10 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   seedIfEmpty();
   if (activeSession()) UI.tab = 'train';
   render();
+  if (location.hash.includes('timer=')) {
+    const t = parseTimerLink(location.hash); history.replaceState(null, '', location.pathname + location.search);
+    if (t) { UI.tab = 'timer'; render(); openTimerImport(t); } else toast('El link del timer está incompleto');
+  }
   Rest.resume();
   Sync.schedule(1500);
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
