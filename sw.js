@@ -3,7 +3,7 @@
    - HTML: red primero (para recibir actualizaciones), caché si no hay señal.
    - Resto de archivos propios: caché primero.
    - Nunca intercepta la sincronización con Apps Script (otro dominio). */
-const VERSION = 'fierro-v1.2.1';
+const VERSION = 'fierro-v1.4.0';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
